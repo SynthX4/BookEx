@@ -67,3 +67,28 @@ Static collection was also verified locally, including matching bundles and
 Django admin CSS. Run `collectstatic` again after changes intended for deployment.
 Production static-server configuration and full application journeys remain
 unverified.
+
+## Theme checks
+
+The opt-in Chrome command above also checks system light/dark emulation, live OS
+changes, manual overrides, actual reload persistence, returning to System,
+invalid preferences, blocked storage, and native keyboard selection. It blocks
+the main bundle for one navigation to verify the early theme bootstrap works
+independently. The server tests check bootstrap ordering before the stylesheet.
+
+`frontend/tests/theme.mjs`, called by `forms.mjs`, samples cards, navigation,
+inputs, table text/links, and focus outlines in both themes. It checks sampled
+text contrast of at least 4.5:1 after PF transitions settle and page overflow at
+360/768/1280px. These are focused checks, not a full accessibility audit.
+Light/dark form/table screenshots are written to the system temporary directory
+as `bookex-theme-{form,table}-{light,dark}.png` for visual review.
+
+To check manually, use the browser's rendering tools to emulate
+`prefers-color-scheme` (or change the OS appearance):
+
+1. With `bookex-theme` removed from localStorage, reload and confirm System is
+   selected and the appearance matches the OS. Change the OS while the page is open.
+2. Select Light or Dark, change the OS again, and confirm the explicit choice wins.
+   Refresh and follow a link; the chosen theme should remain.
+3. Select System again and confirm OS matching resumes. Check keyboard focus,
+   navigation, forms, and book tables at desktop/mobile widths in both themes.

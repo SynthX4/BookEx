@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <title>{% block title %}Book Exchange{% endblock %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% include "includes/theme_init.html" %}
     <link rel="stylesheet" href="{% static 'dist/main.css' %}">
     <script type="module" src="{% static 'dist/main.js' %}"></script>
 </head>
@@ -51,6 +52,7 @@
 
         <!-- User -->
         <div class="pf-v6-c-masthead__content">
+            {% include "includes/theme_picker.html" %}
             {% include "includes/account_actions.html" %}
         </div>
     </header>

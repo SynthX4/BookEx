@@ -1,0 +1,14 @@
+{# Run before CSS so the first styled paint uses the saved or system theme. #}
+<script>
+  (() => {
+    let preference = "system";
+    try {
+      const saved = localStorage.getItem("bookex-theme");
+      if (saved === "light" || saved === "dark") preference = saved;
+    } catch { /* Storage may be blocked; follow the system for this visit. */ }
+    const root = document.documentElement;
+    root.dataset.themePreference = preference;
+    root.classList.toggle("pf-v6-theme-dark", preference === "dark" ||
+      (preference === "system" && matchMedia("(prefers-color-scheme: dark)").matches));
+  })();
+</script>

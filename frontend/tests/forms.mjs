@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { checkThemeBehavior, checkThemeSurfaces } from './theme.mjs';
 
 const [chromePath, baseUrl, imagePath, mode] = process.argv.slice(2);
 const profile = await mkdtemp(join(tmpdir(), "bookex-chrome-"));
@@ -126,7 +127,16 @@ try {
     assert.equal(await evaluate("getComputedStyle(document.querySelector('#primary-navigation')).display !== 'none'"), true);
   }
 
+  if (mode === 'js') {
+    await checkThemeBehavior({ send, evaluate, until, navigate });
+  } else {
+    assert.equal(await evaluate("document.querySelector('.theme-picker').hidden"), true);
+  }
+
   await navigate("/login/?next=/postbook");
+  if (mode === 'js') {
+    await checkThemeSurfaces({ send, evaluate, until }, ['.pf-v6-c-card', '.primary-navigation a', '#id_username']);
+  }
   assert.equal(await evaluate("document.querySelector('#id_password').type"), "password");
   await until("getComputedStyle(document.querySelector('.pf-v6-c-card')).borderRadius !== '0px'");
   assert.equal(await evaluate("document.querySelector('#id_username').matches(':user-invalid')"), false);
@@ -177,6 +187,9 @@ try {
   assert.equal(await evaluate("document.querySelector('#primary-navigation a[aria-current=page]').pathname"), "/postbook");
   await navigate("/displaybooks");
   assert.equal(await evaluate("document.querySelectorAll('#table-striped tbody tr').length"), 2);
+  if (mode === 'js') {
+    await checkThemeSurfaces({ send, evaluate, until }, ['.pf-v6-c-card', '#table-striped', '#table-striped tbody a']);
+  }
   for (const width of [360, 768, 1280]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     await until("document.documentElement.scrollWidth <= innerWidth");
@@ -302,7 +315,7 @@ try {
   await until("location.pathname === '/' && !!document.querySelector('.account-actions a[href=\"/register\"]')");
   assert.deepEqual(runtimeErrors, []);
   assert.deepEqual(networkErrors, []);
-  console.log(`PASS (${mode}): shell, forms/upload, book tables, favorites add/remove, messaging validation/send/reply/read, responsive content at 360/768/1280px`);
+  console.log(`PASS (${mode}): themes, shell, forms/upload, book tables, favorites add/remove, messaging validation/send/reply/read, responsive content at 360/768/1280px`);
 } finally {
   await command("Browser.close").catch(() => {});
   chrome.kill();
