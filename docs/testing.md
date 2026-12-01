@@ -86,9 +86,10 @@ as `bookex-theme-{form,table}-{light,dark}.png` for visual review.
 To check manually, use the browser's rendering tools to emulate
 `prefers-color-scheme` (or change the OS appearance):
 
-1. With `bookex-theme` removed from localStorage, reload, open the sun icon
+1. With `bookex-theme` removed from localStorage, reload, open the theme icon
    dropdown, and confirm System is selected and the appearance matches the OS.
-   Change the OS while the page is open.
+   Change the OS while the page is open. Confirm the icon stays a combined sun/moon
+   in System mode, and changes to a sun for Light or a moon for Dark.
 2. Select Light or Dark, change the OS again, and confirm the explicit choice wins.
    Refresh and follow a link; the chosen theme should remain.
 3. Select System again and confirm OS matching resumes. Check keyboard focus,

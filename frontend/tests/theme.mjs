@@ -20,6 +20,24 @@ export async function checkThemeBehavior({ send, evaluate, until, navigate }) {
   const expectTheme = async (dark) => {
     await until(`${currentTheme} === ${dark}`);
     assert.equal(await evaluate("getComputedStyle(document.documentElement).colorScheme"), dark ? 'dark' : 'light');
+    // The icon represents the saved preference, including System in either OS theme.
+    // When the bundle is blocked the entire picker remains hidden.
+    const icon = await evaluate(`(() => {
+      if (document.querySelector('.theme-picker').hidden) return null;
+      const visible = [...document.querySelectorAll('[data-theme-icon]')]
+        .filter(icon => getComputedStyle(icon).display !== 'none');
+      return {
+        icons: visible.map(icon => icon.dataset.themeIcon),
+        preference: document.documentElement.dataset.themePreference,
+        label: document.querySelector('#theme-toggle').getAttribute('aria-label'),
+        title: document.querySelector('#theme-toggle').title,
+      };
+    })()`);
+    if (icon) {
+      assert.deepEqual(icon.icons, [icon.preference]);
+      assert.equal(icon.label, `Theme settings: ${icon.preference}`);
+      assert.equal(icon.title, icon.label);
+    }
   };
 
   await system('dark');

@@ -52,9 +52,10 @@ the existing form/upload journeys with and without JavaScript.
 
 ## Theme preference
 
-The masthead's sun icon opens a **Color scheme** dropdown with segmented
+The masthead's theme icon opens a **Color scheme** dropdown with segmented
 System, Light, and Dark buttons on every application page. System is the default and follows `prefers-color-scheme`,
-including changes while a page is open. Explicit Light/Dark choices override the
+including changes while a page is open. The icon reflects the selected preference:
+a sun for Light, a crescent moon for Dark, and a combined sun/moon for System. Explicit Light/Dark choices override the
 system setting. Preferences are stored under `bookex-theme` in `localStorage`,
 persisting across navigation and refreshes in that browser. Selecting System
 restores OS matching. This is a browser preference, shared across accounts using

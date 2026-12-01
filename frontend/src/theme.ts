@@ -5,6 +5,7 @@ const picker = document.querySelector<HTMLElement>(".theme-picker");
 const toggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
 const panel = document.querySelector<HTMLElement>("#theme-panel");
 const choices = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-theme]"));
+const icons = Array.from(document.querySelectorAll<HTMLElement>("[data-theme-icon]"));
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 // Keep the key and initial resolution in sync with includes/theme_init.html.
 let preference: ThemePreference = root.dataset.themePreference === "light" ||
@@ -19,7 +20,10 @@ const applyTheme = () => {
     choice.setAttribute("aria-pressed", String(selected));
     choice.classList.toggle("pf-m-selected", selected);
   }
-  toggle?.setAttribute("aria-label", `Theme settings: ${preference}`);
+  for (const icon of icons) icon.hidden = icon.dataset.themeIcon !== preference;
+  const label = `Theme settings: ${preference}`;
+  toggle?.setAttribute("aria-label", label);
+  toggle?.setAttribute("title", label);
 };
 
 applyTheme();
