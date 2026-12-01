@@ -52,3 +52,7 @@
 - Update relevant docs when contracts or commands change; link rather than copy.
 - PatternFly migration is complete. `docs/archive/patternfly/` contains historical
   plans/evidence, not an active backlog; consult it only for historical questions.
+- When committing changes you contributed to, always include: 
+  Co-authored-by: [Client] <client@host.com>
+  For example if Codex use:
+  Co-authored-by: Codex <codex@openai.com>
