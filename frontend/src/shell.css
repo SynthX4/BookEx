@@ -1,7 +1,19 @@
 @import "@patternfly/patternfly/components/Masthead/masthead.css";
 @import "@patternfly/patternfly/components/Nav/nav.css";
+@import "@patternfly/patternfly/components/MenuToggle/menu-toggle.css";
+@import "@patternfly/patternfly/components/Panel/panel.css";
+@import "@patternfly/patternfly/components/ToggleGroup/toggle-group.css";
 
 /* Shared layout overrides; PF owns masthead, button, and navigation visuals. */
+:root {
+  color-scheme: light;
+  background: var(--pf-t--global--background--color--primary--default);
+}
+
+:root.pf-v6-theme-dark {
+  color-scheme: dark;
+}
+
 body {
   min-height: 100vh;
   min-height: 100dvh;
@@ -10,6 +22,15 @@ body {
   font-family: var(--pf-t--global--font--family--body);
   color: var(--pf-t--global--text--color--regular);
   line-height: var(--pf-t--global--font--line-height--body);
+}
+
+/* Low-priority defaults let PF components own their foreground colors. */
+:where(a) {
+  color: var(--pf-t--global--text--color--link--default);
+}
+
+:where(a:hover) {
+  color: var(--pf-t--global--text--color--link--hover);
 }
 
 [hidden] {
@@ -50,6 +71,28 @@ body {
 #masthead .pf-v6-c-masthead__content {
   justify-content: flex-end;
   min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.theme-picker {
+  position: relative;
+}
+
+.theme-picker__panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: var(--pf-t--global--z-index--md);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}
+
+.theme-picker__heading {
+  margin: 0 0 1rem;
+  font-size: var(--pf-t--global--font--size--body--default);
+  font-weight: var(--pf-t--global--font--weight--heading--bold);
 }
 
 .account-actions {
@@ -94,6 +137,11 @@ body {
 }
 
 @media (max-width: 48rem) {
+  .theme-picker__panel {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+
   #masthead {
     display: flex;
     flex-direction: column;

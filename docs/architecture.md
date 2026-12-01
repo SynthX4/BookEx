@@ -50,6 +50,32 @@ passed on November 8, 2026 (16 server tests and two Chrome cases). Browser check
 cover skip-link focus, mobile expansion/Escape/resize, active links, logout, and
 the existing form/upload journeys with and without JavaScript.
 
+## Theme preference
+
+The masthead's theme icon opens a **Color scheme** dropdown with segmented
+System, Light, and Dark buttons on every application page. System is the default and follows `prefers-color-scheme`,
+including changes while a page is open. The icon reflects the selected preference:
+a sun for Light, a crescent moon for Dark, and a combined sun/moon for System. Explicit Light/Dark choices override the
+system setting. Preferences are stored under `bookex-theme` in `localStorage`,
+persisting across navigation and refreshes in that browser. Selecting System
+restores OS matching. This is a browser preference, shared across accounts using
+the same browser origin, rather than an account setting.
+
+`includes/theme_init.html` runs in the head before the stylesheet, validates the
+stored choice, and applies `pf-v6-theme-dark` to the document root when needed.
+`frontend/src/theme.ts` initializes the icon toggle, dropdown, and pressed button
+states, and listens for changes. Enter/Space opens the dropdown; Tab reaches each
+choice. Escape closes it and returns focus to the toggle. Clicking outside or
+moving focus outside also closes it. Keep the storage key and resolution rules in both files aligned. `shell.css` sets
+native `color-scheme`, page backgrounds, and link colors with PatternFly tokens.
+No additional dependency, request, cookie, or migration is needed.
+
+Invalid stored values fall back to System. When storage is unavailable, manual
+selection still works for the current page but cannot persist. Without JavaScript
+(or if the main bundle fails), the inactive selector stays hidden; essential
+Django journeys remain usable. With JavaScript disabled entirely, the site uses
+the default light appearance.
+
 ## Messaging patterns
 
 Inbox uses PF6 conversation cards and unread badges; thread messages use an

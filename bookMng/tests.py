@@ -90,6 +90,19 @@ class NavigationRoutingTests(TestCase):
 
 
 class SharedShellTests(TestCase):
+    def test_theme_bootstrap_precedes_styles_and_dropdown_has_labels(self):
+        for route in ("index", "login", "register"):
+            with self.subTest(route=route):
+                response = self.client.get(reverse(route))
+                html = response.content.decode()
+                self.assertLess(html.index('localStorage.getItem("bookex-theme")'),
+                                html.index('<link rel="stylesheet"'))
+                self.assertContains(response, 'aria-controls="theme-panel"')
+                self.assertContains(response, 'aria-labelledby="theme-heading"')
+                self.assertContains(response, 'id="theme-panel" hidden')
+                for value in ('system', 'light', 'dark'):
+                    self.assertContains(response, f'data-theme="{value}" aria-pressed="false"')
+
     def test_default_menu_and_landmarks_exist_on_home_and_auth_pages(self):
         for route in ("index", "login", "register", "register-success"):
             with self.subTest(route=route):
