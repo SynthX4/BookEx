@@ -52,8 +52,8 @@ the existing form/upload journeys with and without JavaScript.
 
 ## Theme preference
 
-The masthead's **Theme** selector offers System, Light, and Dark on every
-application page. System is the default and follows `prefers-color-scheme`,
+The masthead's sun icon opens a **Color scheme** dropdown with segmented
+System, Light, and Dark buttons on every application page. System is the default and follows `prefers-color-scheme`,
 including changes while a page is open. Explicit Light/Dark choices override the
 system setting. Preferences are stored under `bookex-theme` in `localStorage`,
 persisting across navigation and refreshes in that browser. Selecting System
@@ -62,8 +62,10 @@ the same browser origin, rather than an account setting.
 
 `includes/theme_init.html` runs in the head before the stylesheet, validates the
 stored choice, and applies `pf-v6-theme-dark` to the document root when needed.
-`frontend/src/theme.ts` initializes the selector and listens for changes. Keep
-the storage key and resolution rules in both files aligned. `shell.css` sets
+`frontend/src/theme.ts` initializes the icon toggle, dropdown, and pressed button
+states, and listens for changes. Enter/Space opens the dropdown; Tab reaches each
+choice. Escape closes it and returns focus to the toggle. Clicking outside or
+moving focus outside also closes it. Keep the storage key and resolution rules in both files aligned. `shell.css` sets
 native `color-scheme`, page backgrounds, and link colors with PatternFly tokens.
 No additional dependency, request, cookie, or migration is needed.
 

@@ -7,9 +7,9 @@ const currentTheme = "document.documentElement.classList.contains('pf-v6-theme-d
 
 export async function selectTheme(evaluate, value) {
   await evaluate(`(() => {
-    const selector = document.querySelector('#theme-preference');
-    selector.value = ${JSON.stringify(value)};
-    selector.dispatchEvent(new Event('change', { bubbles: true }));
+    if (document.querySelector('#theme-panel').hidden) document.querySelector('#theme-toggle').click();
+    document.querySelector('[data-theme="' + ${JSON.stringify(value)} + '"]').click();
+    document.querySelector('#theme-toggle').click();
   })()`);
 }
 
@@ -25,7 +25,7 @@ export async function checkThemeBehavior({ send, evaluate, until, navigate }) {
   await system('dark');
   await navigate('/');
   await expectTheme(true);
-  assert.equal(await evaluate("document.querySelector('#theme-preference').value"), 'system');
+  assert.equal(await evaluate("document.querySelector('[data-theme][aria-pressed=\"true\"]').dataset.theme"), 'system');
   await system('light');
   await expectTheme(false);
   await system('dark');
@@ -36,7 +36,7 @@ export async function checkThemeBehavior({ send, evaluate, until, navigate }) {
   await expectTheme(false);
   await navigate('/login/');
   await expectTheme(false);
-  assert.equal(await evaluate("document.querySelector('#theme-preference').value"), 'light');
+  assert.equal(await evaluate("document.querySelector('[data-theme][aria-pressed=\"true\"]').dataset.theme"), 'light');
   await selectTheme(evaluate, 'dark');
   await system('light');
   await expectTheme(true);
@@ -44,23 +44,38 @@ export async function checkThemeBehavior({ send, evaluate, until, navigate }) {
   await send('Page.reload');
   await until("!window.__themeReloadMarker && document.readyState === 'complete' && !!document.querySelector('#theme-preference') && !document.querySelector('.theme-picker').hidden");
   await expectTheme(true);
-  assert.equal(await evaluate("document.querySelector('#theme-preference').value"), 'dark');
+  assert.equal(await evaluate("document.querySelector('[data-theme][aria-pressed=\"true\"]').dataset.theme"), 'dark');
 
-  // Native select keyboard input must change the theme, with visible focus.
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-  await evaluate("document.querySelector('#theme-preference').focus()");
+  // Open with the keyboard, tab to Light, and activate with Space.
+  const key = async (key, code, windowsVirtualKeyCode) => {
+    await send('Input.dispatchKeyEvent', {
+      type: 'keyDown', key, code, windowsVirtualKeyCode,
+      ...(key === 'Enter' ? { text: '\r' } : key === ' ' ? { text: ' ' } : {}),
+    });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode });
+  };
+  await key('Tab', 'Tab', 9);
+  await evaluate("document.querySelector('#theme-toggle').focus()");
   assert.equal(await evaluate("document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'"), true);
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowUp', code: 'ArrowUp', windowsVirtualKeyCode: 38 });
+  await key('Enter', 'Enter', 13);
+  assert.equal(await evaluate("document.querySelector('#theme-toggle').getAttribute('aria-expanded')"), 'true');
+  await key('Tab', 'Tab', 9);
+  await key('Tab', 'Tab', 9);
+  assert.equal(await evaluate('document.activeElement.dataset.theme'), 'light');
+  await key(' ', 'Space', 32);
   await expectTheme(false);
-  assert.equal(await evaluate("document.querySelector('#theme-preference').value"), 'light');
+  await key('Escape', 'Escape', 27);
+  assert.equal(await evaluate("document.querySelector('#theme-panel').hidden && document.activeElement.id === 'theme-toggle'"), true);
+  await evaluate("document.querySelector('#theme-toggle').click(); document.querySelector('main').click()");
+  assert.equal(await evaluate("document.querySelector('#theme-panel').hidden"), true);
+  await evaluate("document.querySelector('#theme-toggle').click(); document.querySelector('.account-actions a').focus()");
+  assert.equal(await evaluate("document.querySelector('#theme-panel').hidden"), true);
 
   await selectTheme(evaluate, 'system');
   await system('dark');
   await expectTheme(true);
   await navigate('/');
-  assert.equal(await evaluate("document.querySelector('#theme-preference').value"), 'system');
+  assert.equal(await evaluate("document.querySelector('[data-theme][aria-pressed=\"true\"]').dataset.theme"), 'system');
 
   // Block the deferred application bundle: bootstrap must resolve before it.
   await evaluate("localStorage.setItem('bookex-theme', 'light')");
@@ -72,7 +87,7 @@ export async function checkThemeBehavior({ send, evaluate, until, navigate }) {
   await evaluate("localStorage.setItem('bookex-theme', 'invalid-value')");
   await navigate('/');
   await expectTheme(true);
-  assert.equal(await evaluate("document.querySelector('#theme-preference').value"), 'system');
+  assert.equal(await evaluate("document.querySelector('[data-theme][aria-pressed=\"true\"]').dataset.theme"), 'system');
 
   // A browser blocking storage must not break bootstrap or manual selection.
   const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', {
@@ -126,13 +141,18 @@ export async function checkThemeSurfaces({ send, evaluate, until }, selectors) {
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
     await evaluate(`document.querySelector(${JSON.stringify(selectors.at(-1))}).focus()`);
     assert.equal(await evaluate("document.activeElement.matches(':focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2"), true);
+    await evaluate("document.querySelector('#theme-toggle').click()");
     for (const width of [360, 768, 1280]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await until('document.documentElement.scrollWidth <= innerWidth');
+      assert.equal(await evaluate("(() => { const r = document.querySelector('#theme-panel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()"), true);
+      assert.equal(await evaluate("(() => { const r = document.querySelector('[data-theme=dark]').getBoundingClientRect(); return document.querySelector('[data-theme=dark]').contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()"), true);
+
     }
     const surface = selectors.includes('#table-striped') ? 'table' : 'form';
     const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(join(tmpdir(), `bookex-theme-${surface}-${preference}.png`), Buffer.from(data, 'base64'));
+    await evaluate("document.querySelector('#theme-toggle').click()");
   }
   assert.notEqual(backgrounds[0], backgrounds[1], 'Page colors adapt to the theme');
   await selectTheme(evaluate, 'system');

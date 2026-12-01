@@ -1,5 +1,8 @@
 @import "@patternfly/patternfly/components/Masthead/masthead.css";
 @import "@patternfly/patternfly/components/Nav/nav.css";
+@import "@patternfly/patternfly/components/MenuToggle/menu-toggle.css";
+@import "@patternfly/patternfly/components/Panel/panel.css";
+@import "@patternfly/patternfly/components/ToggleGroup/toggle-group.css";
 
 /* Shared layout overrides; PF owns masthead, button, and navigation visuals. */
 :root {
@@ -74,13 +77,22 @@ body {
 }
 
 .theme-picker {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  position: relative;
 }
 
-.theme-picker .pf-v6-c-form-control {
-  width: 8rem;
+.theme-picker__panel {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  z-index: var(--pf-t--global--z-index--md);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}
+
+.theme-picker__heading {
+  margin: 0 0 1rem;
+  font-size: var(--pf-t--global--font--size--body--default);
+  font-weight: var(--pf-t--global--font--weight--heading--bold);
 }
 
 .account-actions {
@@ -125,6 +137,11 @@ body {
 }
 
 @media (max-width: 48rem) {
+  .theme-picker__panel {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+
   #masthead {
     display: flex;
     flex-direction: column;
