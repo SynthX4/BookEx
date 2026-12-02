@@ -97,9 +97,10 @@ class SharedShellTests(TestCase):
                 html = response.content.decode()
                 self.assertLess(html.index('localStorage.getItem("bookex-theme")'),
                                 html.index('<link rel="stylesheet"'))
-                self.assertContains(response, 'aria-controls="theme-panel"')
+                self.assertContains(response, 'aria-controls="account-panel"')
+                self.assertContains(response, '<details class="account-dropdown" id="account-dropdown">')
                 self.assertContains(response, 'aria-labelledby="theme-heading"')
-                self.assertContains(response, 'id="theme-panel" hidden')
+                self.assertContains(response, '<section class="theme-picker" hidden>')
                 for value in ('system', 'light', 'dark'):
                     self.assertContains(response, f'data-theme="{value}" aria-pressed="false"')
 
@@ -107,13 +108,27 @@ class SharedShellTests(TestCase):
         for route in ("index", "login", "register", "register-success"):
             with self.subTest(route=route):
                 response = self.client.get(reverse(route))
-                self.assertEqual(len(response.context["navigation_items"]), 8)
+                self.assertEqual(len(response.context["navigation_items"]), 6)
                 self.assertContains(response, 'aria-label="Primary"', count=1)
                 self.assertContains(response, '<main id="main-content" tabindex="-1"', count=1)
                 self.assertContains(response, 'href="#main-content"', count=1)
                 self.assertContains(response, '<footer', count=1)
+                self.assertContains(response, 'id="account-toggle" aria-controls="account-panel" aria-label="Account"')
+                self.assertContains(response, 'data-account-icon="user"')
+                self.assertNotContains(response, 'class="pf-v6-c-avatar')
                 self.assertContains(response, '>Register</a>')
                 self.assertContains(response, '>Log in</a>')
+
+    def test_guest_login_action_preserves_full_destination(self):
+        response = self.client.get(reverse("search_books"), {"q": "two words", "page": "2"})
+        self.assertContains(response, 'href="/login/?next=%2Fsearch%2F%3Fq%3Dtwo%2Bwords%26page%3D2"')
+        self.assertNotContains(response, f'href="{reverse("favorites")}"')
+        for route in ("login", "register", "register-success"):
+            with self.subTest(route=route):
+                self.assertRegex(
+                    self.client.get(reverse(route)).content.decode(),
+                    rf'<a\b[^>]*href="{re.escape(reverse("login"))}"[^>]*>Log in</a>',
+                )
 
     def test_current_page_ignores_query_string_and_thread_marks_inbox(self):
         user = get_user_model().objects.create_user(username="shell-user")
@@ -131,20 +146,35 @@ class SharedShellTests(TestCase):
         for route in ("index", "login", "register"):
             response = self.client.get(reverse(route))
             self.assertContains(response, 'href="/help/">Help &amp; Support</a>')
-            self.assertEqual(len(response.context["navigation_items"]), 3)
+            self.assertEqual(len(response.context["navigation_items"]), 2)
+
+    def test_my_books_is_an_account_link_and_ignores_legacy_menu_records(self):
+        user = get_user_model().objects.create_user(username="my-books-user")
+        my_books_url = reverse("mybooks")
+        for legacy_menu in (False, True):
+            with self.subTest(legacy_menu=legacy_menu):
+                if legacy_menu:
+                    MainMenu.objects.create(item="My listings", link="mybooks/")
+                self.assertNotContains(self.client.get(reverse("index")), f'href="{my_books_url}"')
+                self.client.force_login(user)
+                response = self.client.get(my_books_url)
+                self.assertContains(response, f'href="{my_books_url}"', count=1)
+                self.assertContains(response, f'href="{my_books_url}" aria-current="page">My Books</a>')
+                self.assertNotIn(my_books_url, [item["url"] for item in response.context["navigation_items"]])
+                self.client.logout()
 
     def test_home_is_first_once_regardless_of_database_order_or_omission(self):
         MainMenu.objects.create(item="Inbox", link="inbox/")
         self.assertEqual(
             [item["label"] for item in self.client.get(reverse("index")).context["navigation_items"]],
-            ["Home", "Inbox", "Favorites"],
+            ["Home", "Inbox"],
         )
         MainMenu.objects.create(item="Home", link="/")
         MainMenu.objects.create(item="Home alias", link="")
         for route in ("index", "login", "register"):
             with self.subTest(route=route):
                 items = self.client.get(reverse(route)).context["navigation_items"]
-                self.assertEqual([item["label"] for item in items], ["Home", "Inbox", "Favorites"])
+                self.assertEqual([item["label"] for item in items], ["Home", "Inbox"])
                 self.assertEqual(items[0]["url"], reverse("index"))
 
     def test_account_actions_escape_username_and_logout_requires_csrf_post(self):
@@ -152,14 +182,30 @@ class SharedShellTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(user)
         response = client.get(reverse("index"))
-        self.assertContains(response, "Signed in as &lt;shell-user&gt;")
+        self.assertContains(response, 'aria-label="Account for &lt;shell-user&gt;"')
+        self.assertContains(response, 'class="pf-v6-c-menu-toggle__text account-dropdown__username">&lt;shell-user&gt;</span>')
+        self.assertContains(response, '<span class="pf-v6-c-avatar__initials">&lt;</span>')
+        self.assertNotContains(response, 'data-account-icon="user"')
         self.assertNotContains(response, '>Register</a>')
+        self.assertNotContains(response, '>Log in</a>')
         self.assertEqual(client.get(reverse("logout")).status_code, 405)
         self.assertEqual(client.post(reverse("logout")).status_code, 403)
         response = client.post(reverse("logout") + "?next=/", {
             "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
         })
         self.assertRedirects(response, reverse("index"))
+
+    def test_fallback_avatar_color_is_stable_and_varies_by_account(self):
+        colors = set()
+        for index in range(8):
+            user = get_user_model().objects.create_user(username=f"reader-{index}")
+            self.client.force_login(user)
+            response = self.client.get(reverse("index"))
+            color = response.context["account_avatar_color"]
+            colors.add(color)
+            self.assertContains(response, f'pf-m-colorful pf-m-{color} account-dropdown__avatar')
+            self.assertEqual(self.client.get(reverse("favorites")).context["account_avatar_color"], color)
+        self.assertGreater(len(colors), 1)
 
 
 class PatternFlyFormTests(TestCase):

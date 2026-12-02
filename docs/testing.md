@@ -68,28 +68,30 @@ Django admin CSS. Run `collectstatic` again after changes intended for deploymen
 Production static-server configuration and full application journeys remain
 unverified.
 
-## Theme checks
+## Account dropdown and theme checks
 
-The opt-in Chrome command above also checks system light/dark emulation, live OS
+The opt-in Chrome command above checks keyboard access to account actions,
+including guest login, My Books, Favorites, and logout with JavaScript disabled. It also
+checks system light/dark emulation, live OS
 changes, manual overrides, actual reload persistence, returning to System,
 invalid preferences, blocked storage, keyboard opening/selection, Escape focus
 restoration, and outside-click/focus dismissal. It blocks the main bundle for one navigation to verify the early theme bootstrap works
 independently. The server tests check bootstrap ordering before the stylesheet.
 
 `frontend/tests/theme.mjs`, called by `forms.mjs`, samples cards, navigation,
-inputs, table text/links, and focus outlines in both themes. It checks sampled
-text contrast of at least 4.5:1 after PF transitions settle and page overflow at
-360/768/1280px. These are focused checks, not a full accessibility audit.
+inputs, table text and links, and account controls in both themes. It checks
+sampled text contrast of at least 4.5:1 after PatternFly transitions settle and
+checks visible focus. It also checks panel visibility, control hit testing, and
+page overflow at 320/360/768/1280px.
 Light/dark form/table screenshots are written to the system temporary directory
 as `bookex-theme-{form,table}-{light,dark}.png` for visual review.
 
 To check manually, use the browser's rendering tools to emulate
 `prefers-color-scheme` (or change the OS appearance):
 
-1. With `bookex-theme` removed from localStorage, reload, open the theme icon
-   dropdown, and confirm System is selected and the appearance matches the OS.
-   Change the OS while the page is open. Confirm the icon stays a combined sun/moon
-   in System mode, and changes to a sun for Light or a moon for Dark.
+1. With `bookex-theme` removed from localStorage, reload and open the account
+   dropdown. Confirm System is selected and the appearance matches the OS.
+   Change the OS while the page is open and confirm the appearance follows it.
 2. Select Light or Dark, change the OS again, and confirm the explicit choice wins.
    Refresh and follow a link; the chosen theme should remain.
 3. Select System again and confirm OS matching resumes. Check keyboard focus,

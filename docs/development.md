@@ -125,8 +125,10 @@ The shared base template loads the bundles once in its `<head>`:
 
 ```django
 {% load static %}
-<link rel="stylesheet" href="{% static 'dist/main.css' %}">
-<script type="module" src="{% static 'dist/main.js' %}"></script>
+{% with bundle_version="account-dropdown" %}
+<link rel="stylesheet" href="{% static 'dist/main.css' %}?v={{ bundle_version }}">
+<script type="module" src="{% static 'dist/main.js' %}?v={{ bundle_version }}"></script>
+{% endwith %}
 ```
 
 Application overrides live in `frontend/src/main.css`; shared PatternFly styles

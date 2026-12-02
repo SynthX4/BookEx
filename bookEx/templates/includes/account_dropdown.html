@@ -1,0 +1,44 @@
+<details class="account-dropdown" id="account-dropdown">
+  <summary class="pf-v6-c-menu-toggle account-dropdown__toggle" id="account-toggle" aria-controls="account-panel"{% if user.is_authenticated %} aria-label="Account for {{ user.username }}" title="{{ user.username }}"{% else %} aria-label="Account"{% endif %}>
+    {% if user.is_authenticated %}
+      <span class="pf-v6-c-avatar pf-m-sm pf-m-colorful pf-m-{{ account_avatar_color }} account-dropdown__avatar" aria-hidden="true">
+        <span class="pf-v6-c-avatar__initials">{{ user.username|slice:":1"|upper }}</span>
+      </span>
+      <span class="pf-v6-c-menu-toggle__text account-dropdown__username">{{ user.username }}</span>
+    {% else %}
+      <span class="pf-v6-c-menu-toggle__icon">
+        {% comment %}User icon supplied by PatternFly 6.7.0 (icons/PfIcons/user.svg).{% endcomment %}
+        <svg class="pf-v6-svg" viewBox="0 0 830 1024" width="1em" height="1em" fill="currentColor" aria-hidden="true" data-account-icon="user">
+          <path d="M0,1024 C7.8,907.1 37.3,664.2 147.8,568.3 C147.8,568.3 207.5,511.5 298.4,511.996718 L530.3,511.996718 C621.3,511.996718 680.9,568.3 680.9,568.3 C680.9,568.3 813.9,680.1 830,1024 L0,1024 Z M639.4,224 C639.4,347.7 539.1,448 415.4,448 C291.7,448 191.4,347.7 191.4,224 C191.4,100.3 291.9,0 415.6,0 C539.3,0 639.4,100.3 639.4,224 L639.4,224 Z" />
+        </svg>
+      </span>
+    {% endif %}
+    <span class="pf-v6-c-menu-toggle__controls" aria-hidden="true">
+      <span class="pf-v6-c-menu-toggle__toggle-icon">
+        <svg viewBox="0 0 10 6" width="0.75em" height="0.5em" fill="currentColor"><path d="M0 0h10L5 6z" /></svg>
+      </span>
+    </span>
+  </summary>
+  <div class="pf-v6-c-panel pf-m-raised account-dropdown__panel" id="account-panel">
+    <div class="pf-v6-c-panel__main">
+      <div class="pf-v6-c-panel__main-body account-dropdown__body">
+        {% if user.is_authenticated %}
+          <a class="pf-v6-c-button pf-m-secondary" href="{% url 'mybooks' %}"{% if request.resolver_match.url_name == 'mybooks' %} aria-current="page"{% endif %}>My Books</a>
+          <a class="pf-v6-c-button pf-m-secondary" href="{% url 'favorites' %}"{% if request.resolver_match.url_name == 'favorites' %} aria-current="page"{% endif %}>Favorites</a>
+        {% else %}
+          <div class="account-dropdown__guest-actions">
+            <a class="pf-v6-c-button pf-m-secondary" href="{% url 'login' %}{% if request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' and request.resolver_match.url_name != 'register-success' %}?next={{ request.get_full_path|urlencode:'' }}{% endif %}"{% if request.resolver_match.url_name == 'login' %} aria-current="page"{% endif %}>Log in</a>
+            <a class="pf-v6-c-button pf-m-primary" href="{% url 'register' %}"{% if request.resolver_match.url_name == 'register' %} aria-current="page"{% endif %}>Register</a>
+          </div>
+        {% endif %}
+        {% include "includes/theme_picker.html" %}
+        {% if user.is_authenticated %}
+          <form action="{% url 'logout' %}?next={% url 'index' %}" method="post">
+            {% csrf_token %}
+            <button class="pf-v6-c-button pf-m-link pf-m-block" type="submit">Log out</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</details>

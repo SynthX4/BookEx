@@ -60,6 +60,8 @@ never delete uploaded files.
 `main.js` and `main.css` have stable filenames. Configure those URLs for cache
 revalidation (for example, `Cache-Control: no-cache` with ETag/Last-Modified) and
 purge any CDN copies on release. Avoid immutable caching of these entry files.
+The shared `bundle_version` in `base.html` changes both request URLs together
+when a template change needs matching new CSS and JavaScript.
 Hashed files under `dist/assets/` may use long-lived immutable caching; retain
 previously referenced hashed assets while cached pages/bundles can still use them.
 Publish each release as a matching set of code and static files and retain a

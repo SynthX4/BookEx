@@ -9,10 +9,11 @@ Source paths in this document are relative to the repository root.
 ## Favorites
 
 Signed-in users can save or remove books using the PatternFly star buttons on
-Search, Display Books, My Books, and book detail. **Favorites** in the navigation
-opens `/favorites/`, a private table with covers, titles, sellers, and removal
-buttons. The application has no book-author field, so this MVP displays sellers.
-The menu link remains available with custom menu records.
+Search, Display Books, My Books, and book detail. **Favorites** in the account
+dropdown opens `/favorites/`, a private table with covers, titles, sellers, and
+removal buttons. The application has no book-author field, so this MVP displays
+sellers. The dropdown provides the link even when the primary navigation uses
+custom menu records.
 
 Favorites work without JavaScript. Changes use CSRF-protected POSTs, retain the
 current page/search parameters, and affect only the signed-in user's list.
@@ -21,7 +22,7 @@ Run `python manage.py migrate` after updating to create the favorites table.
 ## Shared shell
 
 `base.html` includes `includes/navigation.html` and
-`includes/account_actions.html` on every application page. Child templates supply
+`includes/account_dropdown.html` on every application page. Child templates supply
 `content` and may override `title`; they no longer supply a sidebar block.
 
 The `bookMng.context_processors.navigation` processor supplies `navigation_items`
@@ -33,10 +34,15 @@ empty. Exact paths set `aria-current="page"`
 independently of query parameters; a thread marks Inbox with `aria-current="true"`
 as its containing section. Other links remain available without current-page styling.
 
-Account actions use Django's `user` and `request` context. Visitors get Log in and
-Register; signed-in users get their escaped username and a CSRF-protected logout
-POST returning Home. Login links retain the current URL as `next`, except on
-authentication pages. The footer uses the current year.
+The account dropdown uses Django's `user` and `request` context. It opens from a
+PatternFly user icon for visitors and from the avatar and username for signed-in
+users. The avatar displays the username's initial and uses a PatternFly color
+selected from the account ID, so it stays consistent across visits. Visitors
+get Log in and Register. Login links retain the current URL as `next`, except on
+authentication pages. Signed-in users get My Books, Favorites, and a CSRF-protected logout
+POST returning Home. The native disclosure makes these actions available
+without JavaScript. With JavaScript, Escape returns focus to the trigger and
+clicking or focusing outside closes the panel. The footer uses the current year.
 
 `frontend/src/shell.css` imports PF6 masthead/navigation component styles and owns
 shared layout and focus styling. At widths up to 48rem, the masthead button toggles
@@ -52,22 +58,20 @@ the existing form/upload journeys with and without JavaScript.
 
 ## Theme preference
 
-The masthead's theme icon opens a **Color scheme** dropdown with segmented
-System, Light, and Dark buttons on every application page. System is the default and follows `prefers-color-scheme`,
-including changes while a page is open. The icon reflects the selected preference:
-a sun for Light, a crescent moon for Dark, and a combined sun/moon for System. Explicit Light/Dark choices override the
-system setting. Preferences are stored under `bookex-theme` in `localStorage`,
-persisting across navigation and refreshes in that browser. Selecting System
+The account dropdown contains a **Color scheme** control with System, Light, and
+Dark buttons on every application page. System is the default and follows
+`prefers-color-scheme`, including changes while a page is open. Explicit Light/Dark
+choices override the system setting. Preferences are stored under `bookex-theme`
+in `localStorage`, persisting across navigation and refreshes in that browser. Selecting System
 restores OS matching. This is a browser preference, shared across accounts using
 the same browser origin, rather than an account setting.
 
 `includes/theme_init.html` runs in the head before the stylesheet, validates the
 stored choice, and applies `pf-v6-theme-dark` to the document root when needed.
-`frontend/src/theme.ts` initializes the icon toggle, dropdown, and pressed button
-states, and listens for changes. Enter/Space opens the dropdown; Tab reaches each
-choice. Escape closes it and returns focus to the toggle. Clicking outside or
-moving focus outside also closes it. Keep the storage key and resolution rules in both files aligned. `shell.css` sets
-native `color-scheme`, page backgrounds, and link colors with PatternFly tokens.
+`frontend/src/theme.ts` initializes the pressed button states and listens for
+changes. Enter or Space opens the account dropdown and Tab reaches each theme
+choice. Keep the storage key and resolution rules in both files aligned.
+`shell.css` sets native `color-scheme`, page backgrounds, and link colors with PatternFly tokens.
 No additional dependency, request, cookie, or migration is needed.
 
 Invalid stored values fall back to System. When storage is unavailable, manual

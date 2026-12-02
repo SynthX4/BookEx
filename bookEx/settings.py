@@ -68,6 +68,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "bookMng.context_processors.navigation",
+                "bookMng.context_processors.account_avatar",
             ],
         },
     },

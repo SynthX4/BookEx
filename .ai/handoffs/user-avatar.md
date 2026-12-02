@@ -1,0 +1,8 @@
+# Handoff for the masthead account dropdown
+
+- **Outcome** — The [PatternFly account dropdown](../../bookEx/templates/includes/account_dropdown.html) floats over the page. Signed-in users see their username, a stable initials avatar, My Books, Favorites, and Log out. Guests see the user icon, Log in, and Register. Both get System, Light, and Dark. Inbox stays in primary navigation.
+- **Implementation** — [Django](../../bookMng/context_processors.py) picks the avatar color and removes legacy My Books and Favorites entries from primary navigation. [Dropdown behavior](../../frontend/src/account-dropdown.ts) adds Escape and outside dismissal to the native disclosure. The [base template](../../bookEx/templates/base.html) versions both bundle URLs so browsers fetch the matching CSS and JavaScript.
+- **Build and server checks** — `npm --prefix frontend run build`, `python manage.py check`, and `git diff --check` passed. `python manage.py test` passed 53 server tests and skipped the two opt-in Chrome tests.
+- **Browser verification** — `BOOKEX_BROWSER_TESTS=1 python manage.py test bookMng.tests.PatternFlyBrowserTests` passed both cases. Coverage includes keyboard access with and without JavaScript, theme persistence, and a stable masthead height when opening the dropdown at 320, 360, 768, and 1280 px.
+- **Collected assets** — `python manage.py collectstatic --noinput --ignore uploads --verbosity 0` passed. `cmp bookEx/static/dist/main.css staticfiles/dist/main.css` and `cmp bookEx/static/dist/main.js staticfiles/dist/main.js` confirmed matching bundles. Follow the [deployment guide](../../docs/deployment.md) to publish matching code and assets.
+- **Remaining work** — Feature work is complete on `feat/user-avatar`. Avatar uploads are outside scope.
