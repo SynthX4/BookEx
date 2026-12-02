@@ -4,6 +4,7 @@ import "./book-list.css";
 import "./messaging.css";
 import "./search.css";
 import "./theme";
+import "./account-dropdown";
 
 const navigationToggle = document.querySelector<HTMLButtonElement>("#navigation-toggle");
 const navigation = document.querySelector<HTMLElement>("#primary-navigation");

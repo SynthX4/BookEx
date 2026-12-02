@@ -131,6 +131,10 @@ try {
     await checkThemeBehavior({ send, evaluate, until, navigate });
   } else {
     assert.equal(await evaluate("document.querySelector('.theme-picker').hidden"), true);
+    await enter('#account-toggle');
+    assert.equal(await evaluate("document.querySelector('#account-dropdown').open"), true);
+    await enter('#account-panel a[href^="/login/"]');
+    await until("location.pathname === '/login/' && new URLSearchParams(location.search).get('next') === '/'");
   }
 
   await navigate("/login/?next=/postbook");
@@ -183,7 +187,8 @@ try {
   await enter("#id_price");
   await until("location.search === '?submitted=True' && !!document.querySelector('[role=status]')");
   assert.equal(await evaluate("document.querySelector('[role=status]').textContent.includes('Book posted successfully!')"), true);
-  assert.equal(await evaluate("document.querySelector('.account-actions').textContent.includes('Signed in as prototype')"), true);
+  assert.equal(await evaluate("document.querySelector('.account-dropdown__username').textContent"), "prototype");
+  assert.equal(await evaluate("document.querySelector('.pf-v6-c-avatar__initials').textContent"), "P");
   assert.equal(await evaluate("document.querySelector('#primary-navigation a[aria-current=page]').pathname"), "/postbook");
   await navigate("/displaybooks");
   assert.equal(await evaluate("document.querySelectorAll('#table-striped tbody tr').length"), 2);
@@ -231,10 +236,13 @@ try {
   await until("document.querySelector('.favorite-action button')?.getAttribute('aria-pressed') === 'false'");
   await enter(favoriteButton);
   await until("document.querySelector('.favorite-action button')?.getAttribute('aria-pressed') === 'true'");
-  await navigate('/mybooks');
+  await enter('#account-toggle');
+  await enter('#account-panel a[href="/mybooks"]');
+  await until("location.pathname === '/mybooks' && document.querySelector('#account-panel a[aria-current=page]')?.pathname === '/mybooks'");
   assert.equal(await evaluate("document.querySelectorAll('.favorite-action button[aria-pressed=true]').length"), 1);
-  await navigate('/favorites/');
-  assert.equal(await evaluate("document.querySelector('#primary-navigation a[aria-current=page]').pathname"), '/favorites/');
+  await enter('#account-toggle');
+  await enter('#account-panel a[href="/favorites/"]');
+  await until("location.pathname === '/favorites/' && document.querySelector('#account-panel a[aria-current=page]')?.pathname === '/favorites/'");
   assert.equal(await evaluate("document.querySelectorAll('.book-list tbody tr').length"), 1);
   assert.equal(await evaluate("document.querySelector('.book-list tbody img').alt.startsWith('Cover of Long title')"), true);
   for (const width of [360, 768, 1280]) {
@@ -311,8 +319,9 @@ try {
   await responsiveMessaging();
   await navigate(threadPath);
   assert.equal(await evaluate("document.querySelector('[role=status]') === null"), true);
-  await enter(".account-actions button");
-  await until("location.pathname === '/' && !!document.querySelector('.account-actions a[href=\"/register\"]')");
+  await enter('#account-toggle');
+  await enter('#account-panel form button');
+  await until("location.pathname === '/' && !!document.querySelector('#account-panel a[href=\"/register\"]')");
   assert.deepEqual(runtimeErrors, []);
   assert.deepEqual(networkErrors, []);
   console.log(`PASS (${mode}): themes, shell, forms/upload, book tables, favorites add/remove, messaging validation/send/reply/read, responsive content at 360/768/1280px`);

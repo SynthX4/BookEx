@@ -135,14 +135,16 @@ class FavoriteTests(TestCase):
                     self.assertContains(response, 'csrfmiddlewaretoken')
                     self.assertContains(response, 'class="pf-v6-svg"')
 
-    def test_menu_includes_favorites_once_with_custom_and_legacy_records(self):
+    def test_account_dropdown_has_favorites_once_with_custom_and_legacy_records(self):
         for setup in ('default', 'custom', 'legacy'):
             if setup == 'custom':
                 MainMenu.objects.create(item='Help', link='help/')
             if setup == 'legacy':
                 MainMenu.objects.create(item='Saved books', link='favorites/')
             response = self.client.get(reverse('favorites'))
-            self.assertContains(response, 'href="/favorites/" aria-current="page"', count=1)
+            self.assertContains(response, 'href="/favorites/"', count=1)
+            self.assertContains(response, 'href="/favorites/" aria-current="page">Favorites</a>')
+            self.assertNotIn(reverse('favorites'), [item['url'] for item in response.context['navigation_items']])
 
     def test_list_query_count_does_not_grow_per_book(self):
         Favorite.objects.create(user=self.alice, book=self.book)

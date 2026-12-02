@@ -1,6 +1,19 @@
+from hashlib import sha256
+
 from django.urls import reverse
 
 from .models import MainMenu
+
+
+AVATAR_COLORS = ("blue", "green", "orange", "purple", "red", "teal", "yellow")
+
+
+def account_avatar(request):
+    if not request.user.is_authenticated:
+        return {}
+    # Pick a pseudorandom PatternFly color that stays stable for this account.
+    seed = sha256(str(request.user.pk).encode()).digest()[0]
+    return {"account_avatar_color": AVATAR_COLORS[seed % len(AVATAR_COLORS)]}
 
 
 def navigation(request):
@@ -17,21 +30,16 @@ def navigation(request):
                 ("Post Book", "postbook"),
                 ("Display Books", "displaybooks"),
                 ("Search", "search_books"),
-                ("My Books", "mybooks"),
                 ("Compose Message", "compose_message"),
                 ("Inbox", "inbox"),
             )
         ]
-    # Home is a shell destination, even when custom menu records omit it.
-    # Identify it by resolved URL so legacy aliases cannot produce duplicates.
+    # Keep Home first and filter destinations provided by the account dropdown.
     home_url = reverse("index")
+    excluded_urls = {home_url, reverse("mybooks"), reverse("favorites")}
     items = [{"label": "Home", "url": home_url}] + [
-        item for item in items if item["url"] != home_url
+        item for item in items if item["url"] not in excluded_urls
     ]
-    # Keep Favorites discoverable even with legacy/custom database menus.
-    favorites_url = reverse("favorites")
-    if not any(item["url"] == favorites_url for item in items):
-        items.append({"label": "Favorites", "url": favorites_url})
     route = request.resolver_match.url_name if request.resolver_match else None
     for item in items:
         item["current"] = "page" if item["url"] == request.path else ""

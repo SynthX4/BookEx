@@ -1,35 +1,8 @@
-<div class="theme-picker" hidden>
-  <button class="pf-v6-c-menu-toggle" id="theme-toggle" type="button" aria-label="Theme settings" title="Theme settings" aria-expanded="false" aria-controls="theme-panel">
-    <span class="pf-v6-c-menu-toggle__icon">
-      <span data-theme-icon="light" hidden>
-        <svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path>
-        </svg>
-      </span>
-      <span data-theme-icon="dark" hidden>
-        <svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20.5 13.5A8.5 8.5 0 0 1 10.5 3a8.5 8.5 0 1 0 10 10.5Z"></path>
-        </svg>
-      </span>
-      <span data-theme-icon="system">
-        <svg viewBox="0 0 24 24" width="1.25em" height="1.25em" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 8a4 4 0 0 0 0 8M12 2v2M2 12h2m1-7 1.5 1.5M5 19l1.5-1.5M12 20v2M15 4a8.5 8.5 0 0 1 0 16 10 10 0 0 0 0-16Z"></path>
-        </svg>
-      </span>
-    </span>
-    <span class="pf-v6-c-menu-toggle__controls"><span class="pf-v6-c-menu-toggle__toggle-icon">
-      <svg viewBox="0 0 10 6" width="0.75em" height="0.5em" fill="currentColor" aria-hidden="true"><path d="M0 0h10L5 6z"></path></svg>
-    </span></span>
-  </button>
-  <div class="pf-v6-c-panel pf-m-raised theme-picker__panel" id="theme-panel" hidden>
-    <div class="pf-v6-c-panel__main"><div class="pf-v6-c-panel__main-body">
-      <h2 class="theme-picker__heading" id="theme-heading">Color scheme</h2>
-      <div class="pf-v6-c-toggle-group" role="group" aria-labelledby="theme-heading" id="theme-preference">
-        <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-theme="system" aria-pressed="false"><span class="pf-v6-c-toggle-group__text">System</span></button></div>
-        <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-theme="light" aria-pressed="false"><span class="pf-v6-c-toggle-group__text">Light</span></button></div>
-        <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-theme="dark" aria-pressed="false"><span class="pf-v6-c-toggle-group__text">Dark</span></button></div>
-      </div>
-    </div></div>
+<section class="theme-picker" hidden>
+  <h2 class="theme-picker__heading" id="theme-heading">Color scheme</h2>
+  <div class="pf-v6-c-toggle-group pf-m-fill" role="group" aria-labelledby="theme-heading" id="theme-preference">
+    <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-theme="system" aria-pressed="false"><span class="pf-v6-c-toggle-group__text">System</span></button></div>
+    <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-theme="light" aria-pressed="false"><span class="pf-v6-c-toggle-group__text">Light</span></button></div>
+    <div class="pf-v6-c-toggle-group__item"><button class="pf-v6-c-toggle-group__button" type="button" data-theme="dark" aria-pressed="false"><span class="pf-v6-c-toggle-group__text">Dark</span></button></div>
   </div>
-</div>
+</section>
