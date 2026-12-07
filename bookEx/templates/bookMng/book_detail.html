@@ -47,4 +47,57 @@
       </table>
     </div>
   </section>
+
+  <section class="book-rating pf-v6-c-card" aria-labelledby="bookrating-title">
+    <div class="pf-v6-c-card__title">
+      <h2 id="bookrating-title">Ratings</h2>
+    </div>
+    <div class="pf-v6-c-card__body">
+      <p class="book-rating__summary">
+        {% if rating_count %}
+          <strong>{{ average_rating|floatformat:1 }} / 5</strong>
+          <span>average from {{ rating_count }} rating{{ rating_count|pluralize }}</span>
+        {% else %}
+          <span>This book has not been rated yet.</span>
+        {% endif %}
+      </p>
+
+      {% if request.user.is_authenticated %}
+        <div class="book-rating__form-card">
+          <h3>{% if user_rating %}Update your rating{% else %}Rate this book{% endif %}</h3>
+          <form class="pf-v6-c-form" method="post" action="{% url 'book_detail' book.id %}">
+            {% csrf_token %}
+            {% include "includes/form_fields.html" with form=rating_form %}
+            <div class="pf-v6-c-form__group pf-m-action">
+              <button class="pf-v6-c-button pf-m-primary" type="submit">
+                {% if user_rating %}Update rating{% else %}Submit rating{% endif %}
+              </button>
+            </div>
+          </form>
+        </div>
+      {% else %}
+        <p><a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a> to rate this book.</p>
+      {% endif %}
+
+      {% if ratings %}
+        <h3>Ratings from readers</h3>
+        <ul class="book-rating__list">
+          {% for rating in ratings %}
+            <li class="book-rating__item">
+              <div>
+                <strong>{{ rating.user.username }}</strong>
+                <span>{{ rating.score }} / 5 stars</span>
+                {% if request.user.is_authenticated and rating.user_id == request.user.id %}
+                  <span class="book-rating__you">Your rating</span>
+                {% endif %}
+              </div>
+              <time datetime="{{ rating.updated_at|date:'c' }}">
+                Updated {{ rating.updated_at|date:"M j, Y" }}
+              </time>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </section>
 {% endblock content %}

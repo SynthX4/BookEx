@@ -1,9 +1,17 @@
 from django.contrib import admin
 from .models import MainMenu
-from .models import Book, MessageThread, PrivateMessage
+from .models import Book, MessageThread, PrivateMessage, Rating
 
 admin.site.register(MainMenu)
 admin.site.register(Book)
+
+
+@admin.register(Rating)
+class RatingAdmin(admin.ModelAdmin):
+    list_display = ("book", "user", "score", "created_at", "updated_at")
+    list_filter = ("score", "created_at")
+    search_fields = ("book__name", "user__username")
+    readonly_fields = ("created_at", "updated_at")
 
 @admin.register(MessageThread)
 class MessageThreadAdmin(admin.ModelAdmin):

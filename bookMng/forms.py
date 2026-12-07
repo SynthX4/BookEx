@@ -1,13 +1,21 @@
 #from conda.notices import fetch
 from django import forms
 from django.forms import ModelForm
-from .models import Book
+from .models import Book, Rating
 from django.contrib.auth import get_user_model
 
 class BookForm(ModelForm):
     class Meta:
         model = Book
         fields = ['name', 'web', 'price', 'picture']
+
+
+class RatingForm(ModelForm):
+    class Meta:
+        model = Rating
+        fields = ["score"]
+        labels = {"score": "Your rating"}
+        help_texts = {"score": "Choose a rating from 1 to 5 stars."}
 
 
 class ReplyForm(forms.Form):

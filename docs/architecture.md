@@ -19,6 +19,15 @@ Favorites work without JavaScript. Changes use CSRF-protected POSTs, retain the
 current page/search parameters, and affect only the signed-in user's list.
 Run `python manage.py migrate` after updating to create the favorites table.
 
+## Book ratings
+
+Signed-in users can rate a book from 1 to 5 on its detail page. Each user has one
+rating per book; submitting again updates that user's existing rating. The page
+shows the average, total count, and individual scores. The database enforces the
+one-rating-per-user-and-book rule. Ratings do not include written comments or
+verify a purchase. Run `python manage.py migrate` after updating to create the
+ratings table.
+
 ## Shared shell
 
 `base.html` includes `includes/navigation.html` and
@@ -107,8 +116,6 @@ remain participant-only; inbox remains scoped to the signed-in user's threads.
 These field and feedback includes can support future comment forms; card
 sender/time and multiline text patterns can support comment display. Future
 comments must define their own permissions rather than reuse private-thread access.
-Ratings and favorites still need their product rules and models/routes; no new
-feature destinations or widgets are added here.
 
 Messaging verification (November 8, 2026): nine isolated server cases in
 `bookMng/test_messaging.py` cover empty/populated inbox, ordering, unread/read
