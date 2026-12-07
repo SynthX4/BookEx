@@ -6,6 +6,8 @@ urlpatterns = [
     path('postbook', views.postbook, name='postbook'),
     path('displaybooks', views.displaybooks, name='displaybooks'),
     path('book_detail/<int:book_id>', views.book_detail, name='book_detail'),
+    # NEW FEATURE: Comments!
+    path('comment_delete/<int:comment_id>', views.delete_comment, name='delete_comment'),
     path('mybooks', views.mybooks, name='mybooks'),
     path('favorites/', views.favorites, name='favorites'),
     path('books/<int:book_id>/favorite/', views.set_favorite, name='set_favorite'),

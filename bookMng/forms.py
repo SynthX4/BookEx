@@ -1,7 +1,7 @@
 #from conda.notices import fetch
 from django import forms
 from django.forms import ModelForm
-from .models import Book
+from .models import Book, Comment
 from django.contrib.auth import get_user_model
 
 class BookForm(ModelForm):
@@ -33,3 +33,28 @@ class ComposeMessageForm(ReplyForm):
         self.fields["user_id"].queryset = (
             get_user_model().objects.exclude(pk=user.pk).order_by("username")
         )
+
+class CommentForm(ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["body"]
+
+        labels = {
+            "body": "Comment"
+        }
+
+        widgets = {
+            "body": forms.Textarea(attrs={
+                "rows": 3,
+                "maxlength": 1000,
+                "placeholder": "Write a comment...",
+                "class": "pf-v6-c-form-control"
+            })
+        }
+
+        error_messages = {
+            "body": {
+                "required": "Comment cannot be empty.",
+                "max_length": "Comment cannot exceed 1000 characters."
+            }
+        }

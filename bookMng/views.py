@@ -5,7 +5,7 @@ from django.urls import reverse_lazy
 from django.views.generic.edit import CreateView
 
 from .models import MainMenu, Book
-from .forms import BookForm, ComposeMessageForm, ReplyForm
+from .forms import BookForm, ComposeMessageForm, ReplyForm, CommentForm
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -18,7 +18,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .models import Favorite, MessageThread, PrivateMessage
+from .models import Favorite, MessageThread, PrivateMessage, Comment
 
 # Create your views here.
 def index(request):
@@ -163,13 +163,39 @@ def displaybooks(request):
         'books': books
     })
 
+@require_http_methods(["GET", "POST"])
 def book_detail(request, book_id):
-    book = get_object_or_404(_with_favorite_state(Book.objects.all(), request.user), id=book_id)
+    book = get_object_or_404(
+        _with_favorite_state(Book.objects.all(), request.user),
+        id=book_id
+    )
+
     book.cover_url = _book_cover_url(book)
 
-    return render(request,'bookMng/book_detail.html', {
+    if request.method == "POST":
+        if not request.user.is_authenticated:
+            return redirect("login")
+
+        comment_form = CommentForm(request.POST)
+
+        if comment_form.is_valid():
+            comment = comment_form.save(commit=False)
+            comment.book = book
+            comment.author = request.user
+            comment.save()
+            messages.success(request, "Comment posted successfully.")
+            return redirect("book_detail", book_id=book.id)
+
+    else:
+        comment_form = CommentForm()
+
+    comments = book.comments.select_related("author").all()
+
+    return render(request, 'bookMng/book_detail.html', {
         'item_list': MainMenu.objects.all(),
-        'book': book
+        'book': book,
+        'comments': comments,
+        'comment_form': comment_form
     })
 
 @login_required
@@ -321,3 +347,18 @@ def mark_thread_read(request: HttpRequest, thread_id: int) -> HttpResponse:
 
     messages.success(request, "Thread marked as read.")
     return redirect("thread_detail", thread_id=thread.id)
+
+@login_required
+@require_POST
+def delete_comment(request, comment_id):
+
+    comment = get_object_or_404(
+        Comment,
+        pk=comment_id,
+        author=request.user
+    )
+
+    book_id = comment.book_id
+    comment.delete()
+    messages.success(request, "Comment deleted successfully.")
+    return redirect("book_detail", book_id=book_id)
