@@ -55,6 +55,33 @@ class Favorite(models.Model):
         ]
 
 
+class Rating(models.Model):
+    SCORE_CHOICES = [(score, f"{score} star{'s' if score != 1 else ''}") for score in range(1, 6)]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="book_ratings",
+    )
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="ratings")
+    score = models.PositiveSmallIntegerField(choices=SCORE_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "book"], name="unique_user_book_rating"),
+            models.CheckConstraint(
+                condition=models.Q(score__gte=1, score__lte=5),
+                name="rating_score_between_1_and_5",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.score}/5 rating for {self.book} by {self.user}"
+
+
 class MessageThread(models.Model):
     """
     A conversation between exactly two users.

@@ -1,16 +1,17 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.views import redirect_to_login
+from django.db.models import Avg, BooleanField, Count, Exists, OuterRef, Q, Value
 from django.http import HttpResponseRedirect
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views.generic.edit import CreateView
 
 from .models import MainMenu, Book
-from .forms import BookForm, ComposeMessageForm, ReplyForm
+from .forms import BookForm, ComposeMessageForm, RatingForm, ReplyForm
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.db.models import BooleanField, Exists, OuterRef, Q, Value
 from django.core.paginator import Paginator
 from django.templatetags.static import static
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest
@@ -18,7 +19,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .models import Favorite, MessageThread, PrivateMessage
+from .models import Favorite, MessageThread, PrivateMessage, Rating
 
 # Create your views here.
 def index(request):
@@ -163,13 +164,41 @@ def displaybooks(request):
         'books': books
     })
 
+@require_http_methods(["GET", "POST"])
 def book_detail(request, book_id):
     book = get_object_or_404(_with_favorite_state(Book.objects.all(), request.user), id=book_id)
     book.cover_url = _book_cover_url(book)
 
+    user_rating = None
+    if request.user.is_authenticated:
+        user_rating = Rating.objects.filter(book=book, user=request.user).first()
+
+    rating_form = RatingForm(
+        request.POST if request.method == "POST" else None,
+        instance=user_rating,
+    )
+    if request.method == "POST":
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if rating_form.is_valid():
+            rating = rating_form.save(commit=False)
+            rating.book = book
+            rating.user = request.user
+            rating.save()
+            messages.success(request, "Your rating has been saved.")
+            return HttpResponseRedirect(reverse("book_detail", args=[book.pk]))
+
+    ratings = book.ratings.select_related("user").all()
+    rating_summary = ratings.aggregate(average=Avg("score"), count=Count("pk"))
+
     return render(request,'bookMng/book_detail.html', {
         'item_list': MainMenu.objects.all(),
-        'book': book
+        'book': book,
+        'rating_form': rating_form,
+        'user_rating': user_rating,
+        'ratings': ratings,
+        'average_rating': rating_summary["average"],
+        'rating_count': rating_summary["count"],
     })
 
 @login_required
