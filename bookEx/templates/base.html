@@ -8,6 +8,8 @@
     {% include "includes/theme_init.html" %}
     {% with bundle_version="account-dropdown" %}
     <link rel="stylesheet" href="{% static 'dist/main.css' %}?v={{ bundle_version }}">
+    <!-- Comment section styling -->
+    <link rel="stylesheet" href="{% static 'dist/comments.css' %}">
     <script type="module" src="{% static 'dist/main.js' %}?v={{ bundle_version }}"></script>
     {% endwith %}
 </head>

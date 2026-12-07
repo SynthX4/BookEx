@@ -48,6 +48,7 @@
     </div>
   </section>
 
+<<<<<<< Updated upstream
   <section class="book-rating pf-v6-c-card" aria-labelledby="bookrating-title">
     <div class="pf-v6-c-card__title">
       <h2 id="bookrating-title">Ratings</h2>
@@ -98,6 +99,67 @@
           {% endfor %}
         </ul>
       {% endif %}
+=======
+<!-- Public book comments -->
+  <section class="pf-v6-c-card pf-v6-u-mt-lg" id="comments"
+           aria-labelledby="comments-title">
+    <div class="pf-v6-c-card__title">
+      <h2 id="comments-title">Comments ({{ comments|length }})</h2>
+    </div>
+
+    <div class="pf-v6-c-card__body">
+      {% if user.is_authenticated %}
+        <form class="pf-v6-c-form" method="post"
+              action="{% url 'book_detail' book.id %}#comments">
+          {% csrf_token %}
+          {{ comment_form.non_field_errors }}
+          <div class="pf-v6-c-form__group">
+            <div class="pf-v6-c-form__group-label">
+              <label class="pf-v6-c-form__label" for="{{ comment_form.body.id_for_label }}">
+                <span class="pf-v6-c-form__label-text">Write a comment</span>
+              </label>
+            </div>
+            <div class="pf-v6-c-form__group-control">
+              {{ comment_form.body }}
+              {{ comment_form.body.errors }}
+            </div>
+          </div>
+          <div class="pf-v6-c-form__group">
+            <button class="pf-v6-c-button pf-m-primary" type="submit">
+              Post Comment
+            </button>
+          </div>
+        </form>
+      {% else %}
+        <p><a href="{% url 'login' %}">Log in</a> to leave a comment.</p>
+      {% endif %}
+
+      <hr class="pf-v6-u-my-lg">
+
+      <!-- Comments are visible to every visitor. -->
+      {% for comment in comments %}
+        <article class="pf-v6-u-mb-lg">
+          <strong>{{ comment.author.username }}</strong>
+          <p><small>{{ comment.created_at|date:"M d, Y - g:i A" }}</small></p>
+          <p class="pf-v6-u-my-sm" style="overflow-wrap: anywhere;">
+            {{ comment.body|linebreaksbr }}
+          </p>
+          {% if user.is_authenticated and comment.author == user %}
+            {% url 'delete_comment' comment.id as delete_comment_url %}
+            {% if delete_comment_url %}
+              <form method="post" action="{{ delete_comment_url }}">
+                {% csrf_token %}
+                <button class="pf-v6-c-button pf-m-danger" type="submit">Delete</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </article>
+        {% if not forloop.last %}<hr class="pf-v6-u-my-md">{% endif %}
+      {% empty %}
+        <p>No comments yet. Be the first to comment!</p>
+      {% endfor %}
+>>>>>>> Stashed changes
     </div>
   </section>
 {% endblock content %}
+
