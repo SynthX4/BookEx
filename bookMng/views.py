@@ -164,7 +164,7 @@ def displaybooks(request):
         'books': books
     })
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def book_detail(request, book_id):
     book = get_object_or_404(_with_favorite_state(Book.objects.all(), request.user), id=book_id)
     book.cover_url = _book_cover_url(book)
