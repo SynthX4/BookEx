@@ -73,6 +73,23 @@
   max-width: 32rem;
 }
 
+/* Keep the textarea and its focus indicator aligned with the PatternFly border. */
+.book-comments .pf-v6-c-form-control > textarea {
+  box-sizing: border-box;
+}
+
+.book-comments .pf-v6-c-form-control > textarea:focus {
+  outline: none;
+}
+
+.book-comments .pf-v6-c-form-control:has(> textarea:focus) {
+  --pf-v6-c-form-control--after--BorderWidth: 2px;
+}
+
+.book-comments .pf-v6-c-form-control:not(.pf-m-error):has(> textarea:focus) {
+  --pf-v6-c-form-control--after--BorderColor: var(--pf-t--global--color--brand--default);
+}
+
 .book-comments__list {
   margin: 0;
   padding: 0;

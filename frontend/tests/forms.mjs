@@ -231,6 +231,32 @@ try {
   assert.equal(await evaluate('location.pathname + location.search'), searchUrl);
   const detailUrl = await evaluate("document.querySelector('.book-search__book h3 a').pathname");
   await navigate(detailUrl);
+
+  const commentFocusIsAligned = `(() => {
+    const textarea = document.querySelector('#comments textarea');
+    const wrapper = textarea.parentElement;
+    const border = getComputedStyle(wrapper, '::after');
+    return textarea === document.activeElement &&
+      getComputedStyle(textarea).outlineStyle === 'none' &&
+      textarea.getBoundingClientRect().right === wrapper.getBoundingClientRect().right &&
+      border.borderTopWidth === '2px' && border.borderTopColor !== 'rgba(0, 0, 0, 0)' &&
+      parseFloat(border.borderTopLeftRadius) > 0;
+  })()`;
+  await evaluate("document.querySelector('.book-rating button[type=submit]').focus()");
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  await until(commentFocusIsAligned);
+  const clickPoint = await evaluate(`(() => {
+    const textarea = document.querySelector('#comments textarea');
+    textarea.blur();
+    textarea.scrollIntoView({ block: 'center' });
+    const { left, top, width, height } = textarea.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
+  })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...clickPoint });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...clickPoint });
+  await until(commentFocusIsAligned);
+
   assert.equal(await evaluate(`document.querySelector('${favoriteButton}').getAttribute('aria-pressed')`), 'true');
   await enter(favoriteButton);
   await until("document.querySelector('.favorite-action button')?.getAttribute('aria-pressed') === 'false'");
