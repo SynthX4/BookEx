@@ -1,7 +1,7 @@
 #from conda.notices import fetch
 from django import forms
 from django.forms import ModelForm
-from .models import Book, Rating
+from .models import Book, Comment, Rating
 from django.contrib.auth import get_user_model
 
 class BookForm(ModelForm):
@@ -16,6 +16,16 @@ class RatingForm(ModelForm):
         fields = ["score"]
         labels = {"score": "Your rating"}
         help_texts = {"score": "Choose a rating from 1 to 5 stars."}
+
+
+class CommentForm(ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["body"]
+        labels = {"body": "Comment"}
+        widgets = {"body": forms.Textarea(attrs={"rows": 4})}
+        help_texts = {"body": "Maximum 2,000 characters."}
+        error_messages = {"body": {"required": "Enter a comment."}}
 
 
 class ReplyForm(forms.Form):

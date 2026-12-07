@@ -24,9 +24,20 @@ Run `python manage.py migrate` after updating to create the favorites table.
 Signed-in users can rate a book from 1 to 5 on its detail page. Each user has one
 rating per book; submitting again updates that user's existing rating. The page
 shows the average, total count, and individual scores. The database enforces the
-one-rating-per-user-and-book rule. Ratings do not include written comments or
-verify a purchase. Run `python manage.py migrate` after updating to create the
-ratings table.
+one-rating-per-user-and-book rule. Run `python manage.py migrate` after updating to
+create the ratings table.
+
+## Book comments
+
+Book detail shows comments to every visitor, newest first by creation time
+with the comment ID breaking ties. Each comment shows its author and posting
+time, plus an edit timestamp after an update.
+
+Signed-in users can post comments of 1 to 2,000 characters after trimming
+surrounding whitespace. Only the author can edit or delete a comment through
+the comment routes. The forms work without JavaScript and all writes require
+CSRF-protected POSTs. Deleting the associated book or author also deletes the
+comment. Run `python manage.py migrate` to create the comments table.
 
 ## Shared shell
 
@@ -112,10 +123,6 @@ the shared form error summary instead of enqueueing duplicate Django messages.
 Thread GET marks only incoming unread messages read. The explicit CSRF-protected
 mark-read POST redirects to the named `thread_detail` route. Thread GET/reply/read
 remain participant-only; inbox remains scoped to the signed-in user's threads.
-
-These field and feedback includes can support future comment forms; card
-sender/time and multiline text patterns can support comment display. Future
-comments must define their own permissions rather than reuse private-thread access.
 
 Messaging verification (November 8, 2026): nine isolated server cases in
 `bookMng/test_messaging.py` cover empty/populated inbox, ordering, unread/read
