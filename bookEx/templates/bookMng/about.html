@@ -1,26 +1,24 @@
 {% extends "base.html" %}
 
+{% block title %}About Us | Book Exchange{% endblock %}
+
 {% block content %}
-
-<div class="container mt-4">
-
-    <h1>About BookEx</h1>
-
+<section class="pf-v6-c-card" aria-labelledby="about-title">
+  <div class="pf-v6-c-card__title"><h1 id="about-title">About Us</h1></div>
+  <div class="pf-v6-c-card__body">
     <p>
-        BookEx is a web application that allows users to buy,
-        sell, and exchange books with other students.
+      BookEx is a web application that allows users to buy,
+      sell, and exchange books with other students.
     </p>
-
+  </div>
+  <div class="pf-v6-c-card__body">
     <p>
-        Users can browse book listings, post their own books,
-        manage personal listings, rate books, and post comments.
+      Users can browse book listings, post their own books,
+      manage personal listings, rate books, and post comments.
     </p>
-
-    <p>
-        Developed as a Software Engineering project for
-        CS 3337.
-    </p>
-
-</div>
-
+  </div>
+  <div class="pf-v6-c-card__footer">
+    <p>Developed as a Software Engineering project for CS 3337.</p>
+  </div>
+</section>
 {% endblock %}

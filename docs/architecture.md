@@ -71,12 +71,12 @@ comment. Run `python manage.py migrate` to create the comments table.
 `content` and may override `title`; they no longer supply a sidebar block.
 
 The `bookMng.context_processors.navigation` processor supplies `navigation_items`
-with `label`, `url`, and `current` fields. Home is always first and appears once;
-records resolving to the Home URL are replaced by that canonical entry. Other
-`MainMenu` records retain primary key order. It resolves their existing named
-destinations and supplies the six standard destinations when the menu table is
-empty. Exact paths set `aria-current="page"`
-independently of query parameters; a thread marks Inbox with `aria-current="true"`
+with `label`, `url`, and `current` fields. Home is always first. About Us links to
+the public `/about/` page and appears immediately before Cart. Records resolving
+to Home or About Us are replaced by their canonical entries. The processor
+resolves named destinations for custom `MainMenu` records in primary key order
+and supplies standard destinations when the menu table is empty. Exact paths set
+`aria-current="page"` independently of query parameters; a thread marks Inbox with `aria-current="true"`
 as its containing section. Other links remain available without current-page styling.
 
 The account dropdown uses Django's `user` and `request` context. It opens from a

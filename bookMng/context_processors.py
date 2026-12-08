@@ -43,12 +43,14 @@ def navigation(request):
                 ("Inbox", "inbox"),
             )
         ]
-    # Keep Home first and filter links provided by the account dropdown and Cart menu item.
     home_url = reverse("index")
-    excluded_urls = {home_url, reverse("mybooks"), reverse("favorites"), reverse("cart")}
+    about_url = reverse("about")
+    # Use canonical Home and About Us entries and omit links rendered elsewhere in the shell.
+    excluded_urls = {home_url, about_url, reverse("mybooks"), reverse("favorites"), reverse("cart")}
     items = [{"label": "Home", "url": home_url}] + [
         item for item in items if item["url"] not in excluded_urls
     ]
+    items.append({"label": "About Us", "url": about_url})
     route = request.resolver_match.url_name if request.resolver_match else None
     for item in items:
         item["current"] = "page" if item["url"] == request.path else ""
