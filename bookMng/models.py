@@ -56,14 +56,27 @@ class Favorite(models.Model):
         ]
 
 
+MAX_CART_QUANTITY = 32767
+
+
 class CartItem(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
                              related_name="cart_items")
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="cart_items")
+    quantity = models.PositiveSmallIntegerField(default=1)
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def subtotal(self):
+        return self.book.price * self.quantity
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "book"], name="unique_user_book_cart_item"),
+            models.CheckConstraint(
+                condition=models.Q(quantity__range=(1, MAX_CART_QUANTITY)),
+                name="cart_item_quantity_in_range",
+            ),
         ]
 
 

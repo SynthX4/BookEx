@@ -294,6 +294,7 @@ class PatternFlyBrowserTests(StaticLiveServerTestCase):
             name="Long title " + "x" * 180, price="1.00", username=user,
             picture="bookEx/static/uploads/django.jpeg",
         )
+        Book.objects.create(name="Cart browser listing", price="1.00", username=recipient)
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             image = Path(media) / "browser-cover.gif"
             image.write_bytes(b"GIF89a")

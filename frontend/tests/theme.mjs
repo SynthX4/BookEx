@@ -158,7 +158,7 @@ export async function checkThemeSurfaces({ send, evaluate, until }, selectors) {
     assert.equal(await evaluate("document.activeElement.matches(':focus-visible') && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2"), true);
     for (const width of [320, 360, 768, 1280]) {
       await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
-      await until(`innerWidth === ${width}`);
+      await until(`innerWidth === ${width} && document.querySelector('#primary-navigation').hidden === ${width <= 768}`);
       const layout = `[...document.querySelectorAll('#masthead, #main-content')]
         .map(element => [element.offsetTop, element.offsetHeight])`;
       const closedLayout = await evaluate(layout);

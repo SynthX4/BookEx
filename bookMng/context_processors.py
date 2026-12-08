@@ -2,7 +2,7 @@ from hashlib import sha256
 
 from django.urls import reverse
 
-from .models import MainMenu
+from .models import CartItem, MainMenu
 
 
 AVATAR_COLORS = ("blue", "green", "orange", "purple", "red", "teal", "yellow")
@@ -14,6 +14,15 @@ def account_avatar(request):
     # Pick a pseudorandom PatternFly color that stays stable for this account.
     seed = sha256(str(request.user.pk).encode()).digest()[0]
     return {"account_avatar_color": AVATAR_COLORS[seed % len(AVATAR_COLORS)]}
+
+
+def cart_state(request):
+    if not request.user.is_authenticated:
+        return {}
+    quantities = dict(
+        CartItem.objects.filter(user=request.user).values_list("book_id", "quantity")
+    )
+    return {"cart_book_ids": quantities.keys(), "cart_item_count": sum(quantities.values())}
 
 
 def navigation(request):
@@ -34,7 +43,7 @@ def navigation(request):
                 ("Inbox", "inbox"),
             )
         ]
-    # Keep Home first and filter destinations provided by the account dropdown.
+    # Keep Home first and filter links provided by the account dropdown and Cart menu item.
     home_url = reverse("index")
     excluded_urls = {home_url, reverse("mybooks"), reverse("favorites"), reverse("cart")}
     items = [{"label": "Home", "url": home_url}] + [

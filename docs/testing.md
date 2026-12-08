@@ -71,7 +71,10 @@ unverified.
 ## Account dropdown and theme checks
 
 The opt-in Chrome command above checks keyboard access to account actions,
-including guest login, My Books, Favorites, and logout with JavaScript disabled. It also
+including guest login, My Books, Favorites, and logout with JavaScript disabled.
+The cart flow covers add, the In Cart link, the primary navigation badge, native
+quantity validation, update, remove, and the read-only demo checkout with
+JavaScript enabled and disabled. The command also
 checks system light/dark emulation, live OS
 changes, manual overrides, actual reload persistence, returning to System,
 invalid preferences, blocked storage, keyboard opening/selection, Escape focus

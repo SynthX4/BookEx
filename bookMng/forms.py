@@ -1,13 +1,17 @@
 #from conda.notices import fetch
 from django import forms
 from django.forms import ModelForm
-from .models import Book, Comment, Rating
+from .models import MAX_CART_QUANTITY, Book, Comment, Rating
 from django.contrib.auth import get_user_model
 
 class BookForm(ModelForm):
     class Meta:
         model = Book
         fields = ['name', 'web', 'price', 'picture']
+
+
+class CartQuantityForm(forms.Form):
+    quantity = forms.IntegerField(min_value=1, max_value=MAX_CART_QUANTITY)
 
 
 class RatingForm(ModelForm):

@@ -191,7 +191,7 @@ try {
   assert.equal(await evaluate("document.querySelector('.pf-v6-c-avatar__initials').textContent"), "P");
   assert.equal(await evaluate("document.querySelector('#primary-navigation a[aria-current=page]').pathname"), "/postbook");
   await navigate("/displaybooks");
-  assert.equal(await evaluate("document.querySelectorAll('#table-striped tbody tr').length"), 2);
+  assert.equal(await evaluate("document.querySelectorAll('#table-striped tbody tr').length"), 3);
   if (mode === 'js') {
     await checkThemeSurfaces({ send, evaluate, until }, ['.pf-v6-c-card', '#table-striped', '#table-striped tbody a']);
   }
@@ -278,20 +278,43 @@ try {
   await enter(favoriteButton);
   await until("document.querySelector('.book-list').textContent.includes('No favorites yet')");
 
-  await navigate(detailUrl);
+  await navigate('/search/?q=Cart%20browser%20listing');
+  const cartDetailUrl = await evaluate("document.querySelector('.book-search__book h3 a').pathname");
+  await navigate(cartDetailUrl);
   await enter('form[action^="/cart/"][action$="/add/"] button');
   await until("location.pathname === '/cart/' && document.querySelector('.book-list').textContent.includes('Total $1.00')");
+  await fill('.cart-quantity-form input[name="quantity"]', '0');
+  await blockedSubmission('.cart-quantity-form button', '.cart-quantity-form input[name="quantity"]', 'rangeUnderflow');
+  await fill('.cart-quantity-form input[name="quantity"]', '2');
+  await enter('.cart-quantity-form button');
+  await until("location.pathname === '/cart/' && document.querySelector('.book-list').textContent.includes('Total $2.00')");
+  await enter('a[href="/cart/checkout/"]');
+  await until("location.pathname === '/cart/checkout/' && document.querySelector('.cart-checkout button').disabled");
+  assert.equal(await evaluate("document.querySelector('#demo-payment-method').disabled"), true);
+  assert.equal(await evaluate("document.querySelector('.cart-checkout__total').textContent.includes('$2.00')"), true);
+  for (const width of [360, 768, 1280]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await until('document.documentElement.scrollWidth <= innerWidth');
+  }
+  await enter('.cart-checkout a[href="/cart/"]');
+  await until("location.pathname === '/cart/'");
   for (const width of [360, 768, 1280]) {
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
     await until('document.documentElement.scrollWidth <= innerWidth');
   }
   await enter('.book-list tbody a');
-  await until(`location.pathname === ${JSON.stringify(detailUrl)}`);
-  await enter('#account-toggle');
-  await enter('#account-panel a[href="/cart/"]');
-  await until("location.pathname === '/cart/' && document.querySelector('#account-panel a[aria-current=page]')?.pathname === '/cart/'");
+  await until(`location.pathname === ${JSON.stringify(cartDetailUrl)}`);
+  assert.equal(await evaluate("document.querySelector('.book-list .pf-v6-c-card__footer a')?.textContent.trim()"), 'In Cart');
+  if (mode === 'js') {
+    await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 900, deviceScaleFactor: 1, mobile: false });
+    await until("!document.querySelector('#navigation-toggle').hidden");
+    await enter('#navigation-toggle');
+  }
+  await enter('#primary-navigation a[href="/cart/"]');
+  await until("location.pathname === '/cart/' && document.querySelector('#primary-navigation a[aria-current=page] .pf-v6-c-badge')?.textContent === '2'");
   await enter('form[action^="/cart/"][action$="/remove/"] button');
   await until("document.querySelector('.book-list').textContent.includes('Your cart is empty.')");
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
   await navigate(searchUrl);
   assert.equal(await evaluate(`document.querySelector('${favoriteButton}').getAttribute('aria-pressed')`), 'false');
@@ -312,7 +335,7 @@ try {
     }
   };
   await navigate("/inbox/");
-  assert.equal(await evaluate("document.querySelector('.pf-v6-c-badge').textContent"), "1 unread");
+  assert.equal(await evaluate("document.querySelector('.conversation-list .pf-v6-c-badge').textContent"), "1 unread");
   await responsiveMessaging();
   const threadPath = await evaluate("document.querySelector('.conversation-list h2 a').pathname");
   await navigate(threadPath);
@@ -321,7 +344,7 @@ try {
   assert.equal(await evaluate("getComputedStyle(document.querySelector('.message-body')).whiteSpace"), "pre-wrap");
   await responsiveMessaging();
   await navigate("/inbox/");
-  assert.equal(await evaluate("document.querySelector('.pf-v6-c-badge') === null"), true);
+  assert.equal(await evaluate("document.querySelector('.conversation-list .pf-v6-c-badge') === null"), true);
   await navigate("/compose/");
   await responsiveMessaging();
   await fill("#id_body", "Retained message\n<script>plain text</script>");
@@ -366,7 +389,7 @@ try {
   await until("location.pathname === '/' && !!document.querySelector('#account-panel a[href=\"/register\"]')");
   assert.deepEqual(runtimeErrors, []);
   assert.deepEqual(networkErrors, []);
-  console.log(`PASS (${mode}): themes, shell, forms/upload, book tables, favorites and cart add/remove, messaging validation/send/reply/read, responsive content at 360/768/1280px`);
+  console.log(`PASS (${mode}): themes, shell, forms/upload, book tables, favorites, cart and demo checkout, messaging validation/send/reply/read, responsive content at 360/768/1280px`);
 } finally {
   await command("Browser.close").catch(() => {});
   chrome.kill();

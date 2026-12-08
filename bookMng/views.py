@@ -8,7 +8,7 @@ from django.urls import reverse, reverse_lazy
 from django.views.generic.edit import CreateView
 
 from .models import MainMenu, Book
-from .forms import BookForm, CommentForm, ComposeMessageForm, RatingForm, ReplyForm
+from .forms import BookForm, CartQuantityForm, CommentForm, ComposeMessageForm, RatingForm, ReplyForm
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -96,7 +96,34 @@ def set_favorite(request, book_id):
 @login_required
 @require_GET
 def cart(request):
-    return render(request, "bookMng/cart.html", {"cart": get_cart_summary(request.user)})
+    return _render_cart(request)
+
+
+def _render_cart(request, invalid_book_id=None):
+    summary = get_cart_summary(request.user)
+    rows = [
+        (
+            item,
+            CartQuantityForm(
+                request.POST if item.book_id == invalid_book_id else None,
+                auto_id=f"cart_{item.book_id}_%s",
+                initial={"quantity": item.quantity},
+            ),
+        )
+        for item in summary.items
+    ]
+    return render(
+        request,
+        "bookMng/cart.html",
+        {"cart": summary, "rows": rows},
+        status=400 if invalid_book_id is not None else 200,
+    )
+
+
+@login_required
+@require_GET
+def cart_checkout(request):
+    return render(request, "bookMng/cart_checkout.html", {"cart": get_cart_summary(request.user)})
 
 
 @require_POST
@@ -108,6 +135,9 @@ def cart_add(request, book_id):
     if book is None:
         messages.warning(request, "This listing is no longer available.")
         return redirect("cart")
+    if book.username_id == request.user.pk:
+        messages.warning(request, "You cannot add your own listing to your cart.")
+        return redirect("book_detail", book_id=book_id)
 
     try:
         _, created = CartItem.objects.get_or_create(user=request.user, book=book)
@@ -121,6 +151,25 @@ def cart_add(request, book_id):
             messages.success(request, "Book added to your cart.")
         else:
             messages.info(request, "This book is already in your cart.")
+    return redirect("cart")
+
+
+@require_POST
+def cart_update(request, book_id):
+    if not request.user.is_authenticated:
+        return redirect_to_login(reverse("cart"))
+
+    items = CartItem.objects.filter(user=request.user, book_id=book_id)
+    form = CartQuantityForm(request.POST)
+    if form.is_valid():
+        if items.update(quantity=form.cleaned_data["quantity"]):
+            messages.success(request, "Cart quantity updated.")
+        else:
+            messages.warning(request, "This listing is no longer in your cart.")
+        return redirect("cart")
+    if items.exists():
+        return _render_cart(request, invalid_book_id=book_id)
+    messages.warning(request, "This listing is no longer in your cart.")
     return redirect("cart")
 
 
