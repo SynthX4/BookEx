@@ -5,5 +5,11 @@
         <a class="pf-v6-c-nav__link{% if item.current %} pf-m-current{% endif %}" href="{{ item.url }}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>{{ item.label }}</a>
       </li>
     {% endfor %}
+    {% url 'cart' as cart_url %}
+    <li class="pf-v6-c-nav__item">
+      <a class="pf-v6-c-nav__link{% if request.path == cart_url %} pf-m-current{% endif %}" href="{{ cart_url }}"{% if request.path == cart_url %} aria-current="page"{% endif %}{% if user.is_authenticated %} aria-label="Cart, {{ cart_item_count }} item{{ cart_item_count|pluralize }}"{% endif %}>
+        Cart{% if user.is_authenticated %} <span class="pf-v6-c-badge pf-m-read" aria-hidden="true">{{ cart_item_count }}</span>{% endif %}
+      </a>
+    </li>
   </ul>
 </nav>

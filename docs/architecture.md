@@ -19,6 +19,31 @@ Favorites work without JavaScript. Changes use CSRF-protected POSTs, retain the
 current page/search parameters, and affect only the signed-in user's list.
 Run `python manage.py migrate` after updating to create the favorites table.
 
+## Shopping cart
+
+Signed-in users add a listing from book detail, Display Books, or search results.
+An **In Cart** link replaces the add button for listings already in their cart.
+Guests can sign in and return to the book page or search results. **Cart** is in
+the primary navigation and shows the total quantity for signed-in users.
+Adding starts the quantity at one. Adding the same listing
+again keeps its saved quantity. Users can update quantities, remove listings, and
+see current prices, line subtotals, total units, and the cart total. Listings without
+a lister display “Unavailable.” Users cannot add their own listings. Deleting a
+listing removes it from every cart, and a late add shows an availability message.
+
+`CartItem` follows the `Favorite` model's user/book relationship and unique
+constraint. Rows belong to an `AUTH_USER_MODEL` account and survive logout and
+sign-in on another device. Deleting the user or listing cascades to the cart
+rows. Add, update, and remove use CSRF-protected POST forms and work without
+JavaScript. Run `python manage.py migrate` to add quantities and timestamps.
+Existing rows keep their listings and receive quantity one and the migration time.
+
+`bookMng.cart.get_cart_summary(user)` calculates totals from live listing prices
+using `Decimal`. Quantities represent requested units for the demo, with no stock
+tracking or reservations. The sign-in-protected **Demo checkout** preview at
+`/cart/checkout/` displays those totals with disabled payment and order controls.
+It is read-only and collects no payment data.
+
 ## Book ratings
 
 Signed-in users can rate a book from 1 to 5 on its detail page. Each user has one

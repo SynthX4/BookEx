@@ -148,10 +148,11 @@ class FavoriteTests(TestCase):
 
     def test_list_query_count_does_not_grow_per_book(self):
         Favorite.objects.create(user=self.alice, book=self.book)
-        with self.assertNumQueries(4):
+        # The shared navigation reads the cart badge count once per page.
+        with self.assertNumQueries(5):
             self.client.get(reverse('favorites'))
         for i in range(5):
             book = Book.objects.create(name=f'Book {i}', price=1, picture='', username=self.bob)
             Favorite.objects.create(user=self.alice, book=book)
-        with self.assertNumQueries(4):
+        with self.assertNumQueries(5):
             self.client.get(reverse('favorites'))
