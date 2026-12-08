@@ -35,13 +35,7 @@ def index(request):
     )
 
 def about(request):
-    return render(
-        request,
-        'bookMng/about.html',
-        {
-            'item_list': MainMenu.objects.all()
-        }
-    )
+    return render(request, 'bookMng/about.html')
 
 def _book_cover_url(book):
     if not book.picture:
