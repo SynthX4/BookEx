@@ -46,3 +46,20 @@
   outline: 2px solid var(--pf-t--global--color--brand--default);
   outline-offset: 3px;
 }
+
+/* Fit padded textareas inside the wrapper and show focus on its rounded border. */
+:is(.book-comments, .messaging-page) .pf-v6-c-form-control > textarea {
+  box-sizing: border-box;
+}
+
+:is(.book-comments, .messaging-page) .pf-v6-c-form-control > textarea:focus {
+  outline: none;
+}
+
+:is(.book-comments, .messaging-page) .pf-v6-c-form-control:has(> textarea:focus) {
+  --pf-v6-c-form-control--after--BorderWidth: 2px;
+}
+
+:is(.book-comments, .messaging-page) .pf-v6-c-form-control:not(.pf-m-error):has(> textarea:focus:not(:user-invalid)) {
+  --pf-v6-c-form-control--after--BorderColor: var(--pf-t--global--color--brand--default);
+}

@@ -27,6 +27,7 @@ class MainMenu(models.Model):
             "about": "about",
             "search": "search_books",
             "favorites": "favorites",
+            "cart": "cart",
         }
         route = routes.get(self.link.strip("/"))
         if route:
@@ -55,6 +56,30 @@ class Favorite(models.Model):
         ]
 
 
+MAX_CART_QUANTITY = 32767
+
+
+class CartItem(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="cart_items")
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="cart_items")
+    quantity = models.PositiveSmallIntegerField(default=1)
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def subtotal(self):
+        return self.book.price * self.quantity
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "book"], name="unique_user_book_cart_item"),
+            models.CheckConstraint(
+                condition=models.Q(quantity__range=(1, MAX_CART_QUANTITY)),
+                name="cart_item_quantity_in_range",
+            ),
+        ]
+
+
 class Rating(models.Model):
     SCORE_CHOICES = [(score, f"{score} star{'s' if score != 1 else ''}") for score in range(1, 6)]
 
@@ -80,6 +105,21 @@ class Rating(models.Model):
 
     def __str__(self):
         return f"{self.score}/5 rating for {self.book} by {self.user}"
+
+
+class Comment(models.Model):
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="book_comments",
+    )
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(null=True, editable=False)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
 
 
 class MessageThread(models.Model):

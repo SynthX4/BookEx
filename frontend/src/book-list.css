@@ -7,7 +7,8 @@
   margin-inline: auto;
 }
 
-.book-rating {
+.book-rating,
+.book-comments {
   display: grid;
   gap: var(--pf-t--global--spacer--md);
   width: 100%;
@@ -58,6 +59,51 @@
 .book-rating__you {
   margin-inline-start: var(--pf-t--global--spacer--sm);
   color: var(--pf-t--global--text--color--subtle);
+}
+
+.book-comments > .pf-v6-c-card__body,
+.book-comments__list,
+.book-comments__item {
+  display: grid;
+  gap: var(--pf-t--global--spacer--md);
+  min-width: 0;
+}
+
+.book-comments .pf-v6-c-form {
+  max-width: 32rem;
+}
+
+.book-comments__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-comments__item {
+  padding-block: var(--pf-t--global--spacer--md);
+  border-block-start: 1px solid var(--pf-t--global--border--color--default);
+}
+
+.book-comments__meta,
+.book-comments__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-t--global--spacer--sm);
+  align-items: baseline;
+}
+
+.book-comments__meta {
+  overflow-wrap: anywhere;
+}
+
+.book-comments__meta time {
+  color: var(--pf-t--global--text--color--subtle);
+}
+
+.book-comments__body {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 /* PF6's responsive table uses this named container for its grid breakpoint. */

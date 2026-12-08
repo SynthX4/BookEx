@@ -41,7 +41,12 @@
               <td class="pf-v6-c-table__td" role="cell" data-label="Price">{{book.price}}</td>
               <td class="pf-v6-c-table__td" role="cell" data-label="User Name">{{book.username}}</td>
               <td class="pf-v6-c-table__td" role="cell" data-label="Posted Date">{{book.publishdate}}</td>
-              <td class="pf-v6-c-table__td" data-label="Actions">{% include "includes/favorite_button.html" %}</td>
+              <td class="pf-v6-c-table__td" data-label="Actions">
+                <div class="cart-actions">
+                  {% include "includes/favorite_button.html" %}
+                  {% include "includes/cart_action.html" %}
+                </div>
+              </td>
             </tr>
           {% endfor %}
         </tbody>

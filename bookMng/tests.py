@@ -108,7 +108,7 @@ class SharedShellTests(TestCase):
         for route in ("index", "login", "register", "register-success"):
             with self.subTest(route=route):
                 response = self.client.get(reverse(route))
-                self.assertEqual(len(response.context["navigation_items"]), 6)
+                self.assertEqual(len(response.context["navigation_items"]), 7)
                 self.assertContains(response, 'aria-label="Primary"', count=1)
                 self.assertContains(response, '<main id="main-content" tabindex="-1"', count=1)
                 self.assertContains(response, 'href="#main-content"', count=1)
@@ -118,6 +118,23 @@ class SharedShellTests(TestCase):
                 self.assertNotContains(response, 'class="pf-v6-c-avatar')
                 self.assertContains(response, '>Register</a>')
                 self.assertContains(response, '>Log in</a>')
+
+    def test_about_page_is_public_and_linked_once_in_default_and_custom_menus(self):
+        about_url = reverse("about")
+        for menu_link in (None, "help/", "about/", "/about/"):
+            with self.subTest(menu_link=menu_link):
+                if menu_link:
+                    MainMenu.objects.create(item=f"Custom {menu_link}", link=menu_link)
+
+                home = self.client.get(reverse("index"))
+                self.assertContains(home, f'href="{about_url}">About Us</a>', count=1)
+                self.assertContains(home, f'href="{about_url}"', count=1)
+
+                response = self.client.get(about_url)
+                self.assertTemplateUsed(response, "bookMng/about.html")
+                self.assertContains(response, "<title>About Us | Book Exchange</title>")
+                self.assertContains(response, "CS 3337")
+                self.assertContains(response, f'href="{about_url}" aria-current="page">About Us</a>', count=1)
 
     def test_guest_login_action_preserves_full_destination(self):
         response = self.client.get(reverse("search_books"), {"q": "two words", "page": "2"})
@@ -146,7 +163,7 @@ class SharedShellTests(TestCase):
         for route in ("index", "login", "register"):
             response = self.client.get(reverse(route))
             self.assertContains(response, 'href="/help/">Help &amp; Support</a>')
-            self.assertEqual(len(response.context["navigation_items"]), 2)
+            self.assertEqual(len(response.context["navigation_items"]), 3)
 
     def test_my_books_is_an_account_link_and_ignores_legacy_menu_records(self):
         user = get_user_model().objects.create_user(username="my-books-user")
@@ -167,14 +184,14 @@ class SharedShellTests(TestCase):
         MainMenu.objects.create(item="Inbox", link="inbox/")
         self.assertEqual(
             [item["label"] for item in self.client.get(reverse("index")).context["navigation_items"]],
-            ["Home", "Inbox"],
+            ["Home", "Inbox", "About Us"],
         )
         MainMenu.objects.create(item="Home", link="/")
         MainMenu.objects.create(item="Home alias", link="")
         for route in ("index", "login", "register"):
             with self.subTest(route=route):
                 items = self.client.get(reverse(route)).context["navigation_items"]
-                self.assertEqual([item["label"] for item in items], ["Home", "Inbox"])
+                self.assertEqual([item["label"] for item in items], ["Home", "Inbox", "About Us"])
                 self.assertEqual(items[0]["url"], reverse("index"))
 
     def test_account_actions_escape_username_and_logout_requires_csrf_post(self):
@@ -294,6 +311,7 @@ class PatternFlyBrowserTests(StaticLiveServerTestCase):
             name="Long title " + "x" * 180, price="1.00", username=user,
             picture="bookEx/static/uploads/django.jpeg",
         )
+        Book.objects.create(name="Cart browser listing", price="1.00", username=recipient)
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             image = Path(media) / "browser-cover.gif"
             image.write_bytes(b"GIF89a")

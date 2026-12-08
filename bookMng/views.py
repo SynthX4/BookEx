@@ -1,13 +1,14 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import redirect_to_login
+from django.db import IntegrityError
 from django.db.models import Avg, BooleanField, Count, Exists, OuterRef, Q, Value
 from django.http import HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
 from django.views.generic.edit import CreateView
 
 from .models import MainMenu, Book
-from .forms import BookForm, ComposeMessageForm, RatingForm, ReplyForm
+from .forms import BookForm, CartQuantityForm, CommentForm, ComposeMessageForm, RatingForm, ReplyForm
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -15,11 +16,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.templatetags.static import static
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .models import Favorite, MessageThread, PrivateMessage, Rating
+from .cart import get_cart_summary
+from .models import CartItem, Comment, Favorite, MessageThread, PrivateMessage, Rating
 
 # Create your views here.
 def index(request):
@@ -32,13 +35,7 @@ def index(request):
     )
 
 def about(request):
-    return render(
-        request,
-        'bookMng/about.html',
-        {
-            'item_list': MainMenu.objects.all()
-        }
-    )
+    return render(request, 'bookMng/about.html')
 
 def _book_cover_url(book):
     if not book.picture:
@@ -88,6 +85,97 @@ def set_favorite(request, book_id):
     ):
         destination = reverse_lazy('favorites')
     return redirect(destination)
+
+
+@login_required
+@require_GET
+def cart(request):
+    return _render_cart(request)
+
+
+def _render_cart(request, invalid_book_id=None):
+    summary = get_cart_summary(request.user)
+    rows = [
+        (
+            item,
+            CartQuantityForm(
+                request.POST if item.book_id == invalid_book_id else None,
+                auto_id=f"cart_{item.book_id}_%s",
+                initial={"quantity": item.quantity},
+            ),
+        )
+        for item in summary.items
+    ]
+    return render(
+        request,
+        "bookMng/cart.html",
+        {"cart": summary, "rows": rows},
+        status=400 if invalid_book_id is not None else 200,
+    )
+
+
+@login_required
+@require_GET
+def cart_checkout(request):
+    return render(request, "bookMng/cart_checkout.html", {"cart": get_cart_summary(request.user)})
+
+
+@require_POST
+def cart_add(request, book_id):
+    if not request.user.is_authenticated:
+        return redirect_to_login(reverse("book_detail", args=[book_id]))
+
+    book = Book.objects.filter(pk=book_id).first()
+    if book is None:
+        messages.warning(request, "This listing is no longer available.")
+        return redirect("cart")
+    if book.username_id == request.user.pk:
+        messages.warning(request, "You cannot add your own listing to your cart.")
+        return redirect("book_detail", book_id=book_id)
+
+    try:
+        _, created = CartItem.objects.get_or_create(user=request.user, book=book)
+    except IntegrityError:
+        # The listing may have been deleted since the availability check.
+        if Book.objects.filter(pk=book_id).exists():
+            raise
+        messages.warning(request, "This listing is no longer available.")
+    else:
+        if created:
+            messages.success(request, "Book added to your cart.")
+        else:
+            messages.info(request, "This book is already in your cart.")
+    return redirect("cart")
+
+
+@require_POST
+def cart_update(request, book_id):
+    if not request.user.is_authenticated:
+        return redirect_to_login(reverse("cart"))
+
+    items = CartItem.objects.filter(user=request.user, book_id=book_id)
+    form = CartQuantityForm(request.POST)
+    if form.is_valid():
+        if items.update(quantity=form.cleaned_data["quantity"]):
+            messages.success(request, "Cart quantity updated.")
+        else:
+            messages.warning(request, "This listing is no longer in your cart.")
+        return redirect("cart")
+    if items.exists():
+        return _render_cart(request, invalid_book_id=book_id)
+    messages.warning(request, "This listing is no longer in your cart.")
+    return redirect("cart")
+
+
+@require_POST
+def cart_remove(request, book_id):
+    if not request.user.is_authenticated:
+        return redirect_to_login(reverse("cart"))
+
+    deleted, _ = CartItem.objects.filter(user=request.user, book_id=book_id).delete()
+    if deleted:
+        messages.success(request, "Book removed from your cart.")
+    return redirect("cart")
 
 
 def search_books(request):
@@ -164,18 +252,18 @@ def displaybooks(request):
         'books': books
     })
 
+def _book_rating_form(book, user, data=None):
+    user_rating = None
+    if user.is_authenticated:
+        user_rating = Rating.objects.filter(book=book, user=user).first()
+    return RatingForm(data, instance=user_rating)
+
+
 @require_http_methods(["GET", "HEAD", "POST"])
 def book_detail(request, book_id):
     book = get_object_or_404(_with_favorite_state(Book.objects.all(), request.user), id=book_id)
-    book.cover_url = _book_cover_url(book)
-
-    user_rating = None
-    if request.user.is_authenticated:
-        user_rating = Rating.objects.filter(book=book, user=request.user).first()
-
-    rating_form = RatingForm(
-        request.POST if request.method == "POST" else None,
-        instance=user_rating,
+    rating_form = _book_rating_form(
+        book, request.user, request.POST if request.method == "POST" else None
     )
     if request.method == "POST":
         if not request.user.is_authenticated:
@@ -188,6 +276,11 @@ def book_detail(request, book_id):
             messages.success(request, "Your rating has been saved.")
             return HttpResponseRedirect(reverse("book_detail", args=[book.pk]))
 
+    return _render_book_detail(request, book, rating_form)
+
+
+def _render_book_detail(request, book, rating_form, comment_form=None):
+    book.cover_url = _book_cover_url(book)
     ratings = book.ratings.select_related("user").all()
     rating_summary = ratings.aggregate(average=Avg("score"), count=Count("pk"))
 
@@ -195,11 +288,66 @@ def book_detail(request, book_id):
         'item_list': MainMenu.objects.all(),
         'book': book,
         'rating_form': rating_form,
-        'user_rating': user_rating,
+        'user_rating': rating_form.instance if rating_form.instance.pk else None,
         'ratings': ratings,
         'average_rating': rating_summary["average"],
         'rating_count': rating_summary["count"],
+        'comments': book.comments.select_related("author"),
+        'comment_form': comment_form if comment_form is not None else CommentForm(),
     })
+
+
+@require_POST
+def comment_create(request, book_id):
+    detail_url = reverse("book_detail", args=[book_id], fragment="comments")
+    if not request.user.is_authenticated:
+        return redirect_to_login(detail_url)
+
+    book = get_object_or_404(_with_favorite_state(Book.objects.all(), request.user), pk=book_id)
+    form = CommentForm(request.POST)
+    if form.is_valid():
+        comment = form.save(commit=False)
+        comment.book = book
+        comment.author = request.user
+        comment.save()
+        messages.success(request, "Your comment has been posted.")
+        return redirect(detail_url)
+
+    return _render_book_detail(request, book, _book_rating_form(book, request.user), form)
+
+
+@login_required
+@require_http_methods(["GET", "HEAD", "POST"])
+def comment_edit(request, book_id, comment_id):
+    owned_comments = Comment.objects.filter(book_id=book_id, author=request.user)
+    comment = get_object_or_404(owned_comments.select_related("book"), pk=comment_id)
+    form = CommentForm(
+        request.POST if request.method == "POST" else None,
+        instance=comment,
+    )
+    if request.method == "POST" and form.is_valid():
+        updated = owned_comments.filter(pk=comment.pk).update(
+            body=form.cleaned_data["body"], updated_at=timezone.now()
+        )
+        if not updated:
+            raise Http404("Comment not found.")
+        messages.success(request, "Your comment has been updated.")
+        return redirect(reverse("book_detail", args=[book_id], fragment="comments"))
+
+    return render(request, "bookMng/comment_edit.html", {"comment": comment, "form": form})
+
+
+@require_POST
+def comment_delete(request, book_id, comment_id):
+    detail_url = reverse("book_detail", args=[book_id], fragment="comments")
+    if not request.user.is_authenticated:
+        return redirect_to_login(detail_url)
+
+    comment = get_object_or_404(Comment, pk=comment_id, book_id=book_id, author=request.user)
+    comment.delete()
+    messages.success(request, "Your comment has been deleted.")
+    return redirect(detail_url)
+
 
 @login_required
 def mybooks(request):

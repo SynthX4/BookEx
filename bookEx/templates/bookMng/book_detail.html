@@ -46,6 +46,9 @@
         </tbody>
       </table>
     </div>
+    <div class="pf-v6-c-card__footer">
+      {% include "includes/cart_action.html" with show_owner_message=True %}
+    </div>
   </section>
 
 <<<<<<< Updated upstream
@@ -161,5 +164,6 @@
 >>>>>>> Stashed changes
     </div>
   </section>
+  {% include "bookMng/book_comments.html" %}
 {% endblock content %}
 
