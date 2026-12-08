@@ -232,20 +232,25 @@ try {
   const detailUrl = await evaluate("document.querySelector('.book-search__book h3 a').pathname");
   await navigate(detailUrl);
 
-  const commentFocusIsAligned = `(() => {
-    const textarea = document.querySelector('#comments textarea');
+  const textareaFocusIsAligned = (selector) => `(() => {
+    const textarea = document.querySelector(${JSON.stringify(selector)});
     const wrapper = textarea.parentElement;
     const border = getComputedStyle(wrapper, '::after');
+    const textareaRect = textarea.getBoundingClientRect();
+    const wrapperRect = wrapper.getBoundingClientRect();
     return textarea === document.activeElement &&
       getComputedStyle(textarea).outlineStyle === 'none' &&
-      textarea.getBoundingClientRect().right === wrapper.getBoundingClientRect().right &&
+      ['top', 'right', 'bottom', 'left'].every(edge => textareaRect[edge] === wrapperRect[edge]) &&
       border.borderTopWidth === '2px' && border.borderTopColor !== 'rgba(0, 0, 0, 0)' &&
       parseFloat(border.borderTopLeftRadius) > 0;
   })()`;
-  await evaluate("document.querySelector('.book-rating button[type=submit]').focus()");
-  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-  await until(commentFocusIsAligned);
+  const tabFrom = async (selector) => {
+    await evaluate(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  };
+  await tabFrom('.book-rating button[type=submit]');
+  await until(textareaFocusIsAligned('#comments textarea'));
   const clickPoint = await evaluate(`(() => {
     const textarea = document.querySelector('#comments textarea');
     textarea.blur();
@@ -255,7 +260,7 @@ try {
   })()`);
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...clickPoint });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...clickPoint });
-  await until(commentFocusIsAligned);
+  await until(textareaFocusIsAligned('#comments textarea'));
 
   assert.equal(await evaluate(`document.querySelector('${favoriteButton}').getAttribute('aria-pressed')`), 'true');
   await enter(favoriteButton);
@@ -327,11 +332,12 @@ try {
   await until("document.querySelector('#book-query').value === ''");
 
   // Messaging submits native controls in both JS modes against isolated data.
-  const responsiveMessaging = async () => {
+  const responsiveMessaging = async (textareaSelector) => {
     for (const width of [360, 768, 1280]) {
       await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
       await until("document.documentElement.scrollWidth <= innerWidth");
       assert.equal(await evaluate("getComputedStyle(document.querySelector('.pf-v6-c-card')).borderRadius !== '0px'"), true);
+      if (textareaSelector) await until(textareaFocusIsAligned(textareaSelector));
     }
   };
   await navigate("/inbox/");
@@ -342,11 +348,13 @@ try {
   assert.equal(await evaluate("document.querySelector('.message-body').textContent.includes('<script>escaped</script>')"), true);
   assert.equal(await evaluate("document.querySelector('.message-body script') === null"), true);
   assert.equal(await evaluate("getComputedStyle(document.querySelector('.message-body')).whiteSpace"), "pre-wrap");
-  await responsiveMessaging();
+  await tabFrom('form[action$="/mark-read/"] button');
+  await responsiveMessaging('#id_body');
   await navigate("/inbox/");
   assert.equal(await evaluate("document.querySelector('.conversation-list .pf-v6-c-badge') === null"), true);
   await navigate("/compose/");
-  await responsiveMessaging();
+  await tabFrom('#id_user_id');
+  await responsiveMessaging('#id_body');
   await fill("#id_body", "Retained message\n<script>plain text</script>");
   // Bypass native required once to exercise the server's bound form feedback.
   await evaluate("document.querySelector('form.pf-v6-c-form').noValidate = true");
