@@ -19,6 +19,29 @@ Favorites work without JavaScript. Changes use CSRF-protected POSTs, retain the
 current page/search parameters, and affect only the signed-in user's list.
 Run `python manage.py migrate` after updating to create the favorites table.
 
+## Shopping cart
+
+Signed-in users add a listing from its detail page and open **Cart** from the
+account dropdown. Each `Book` is a single listed copy, so quantity is always
+one and adding it again keeps one item in the cart. The table shows the title,
+lister, current price, line subtotal, item count, and total. Listings without
+a lister display “Unavailable” in that column. The app has no separate stock
+or availability field, so deleting a listing removes it from every cart. A
+late add from an already-open detail page shows an availability message.
+
+`CartItem` follows the `Favorite` model's user/book relationship and unique
+constraint. Rows belong to an `AUTH_USER_MODEL` account and survive logout and
+sign-in on another device. Deleting the user or listing cascades to the cart
+rows. Favorites, ratings, message threads, and private messages are independent
+of the cart. Add and Remove use CSRF-protected POST forms and work without
+JavaScript. Run `python manage.py migrate` to create the cart table.
+
+`bookMng.cart.get_cart_summary(user)` is the read entry point for a future
+checkout step. It loads the signed-in user's current listings with their
+listers and calculates totals using `Decimal`. A future checkout should
+revalidate listing availability and price before creating an order. Cart entries
+do not reserve listings or freeze their prices.
+
 ## Book ratings
 
 Signed-in users can rate a book from 1 to 5 on its detail page. Each user has one
@@ -59,7 +82,7 @@ PatternFly user icon for visitors and from the avatar and username for signed-in
 users. The avatar displays the username's initial and uses a PatternFly color
 selected from the account ID, so it stays consistent across visits. Visitors
 get Log in and Register. Login links retain the current URL as `next`, except on
-authentication pages. Signed-in users get My Books, Favorites, and a CSRF-protected logout
+authentication pages. Signed-in users get My Books, Favorites, Cart, and a CSRF-protected logout
 POST returning Home. The native disclosure makes these actions available
 without JavaScript. With JavaScript, Escape returns focus to the trigger and
 clicking or focusing outside closes the panel. The footer uses the current year.

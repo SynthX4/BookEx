@@ -36,7 +36,7 @@ def navigation(request):
         ]
     # Keep Home first and filter destinations provided by the account dropdown.
     home_url = reverse("index")
-    excluded_urls = {home_url, reverse("mybooks"), reverse("favorites")}
+    excluded_urls = {home_url, reverse("mybooks"), reverse("favorites"), reverse("cart")}
     items = [{"label": "Home", "url": home_url}] + [
         item for item in items if item["url"] not in excluded_urls
     ]

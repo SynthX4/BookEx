@@ -277,6 +277,22 @@ try {
   }
   await enter(favoriteButton);
   await until("document.querySelector('.book-list').textContent.includes('No favorites yet')");
+
+  await navigate(detailUrl);
+  await enter('form[action^="/cart/"][action$="/add/"] button');
+  await until("location.pathname === '/cart/' && document.querySelector('.book-list').textContent.includes('Total $1.00')");
+  for (const width of [360, 768, 1280]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await until('document.documentElement.scrollWidth <= innerWidth');
+  }
+  await enter('.book-list tbody a');
+  await until(`location.pathname === ${JSON.stringify(detailUrl)}`);
+  await enter('#account-toggle');
+  await enter('#account-panel a[href="/cart/"]');
+  await until("location.pathname === '/cart/' && document.querySelector('#account-panel a[aria-current=page]')?.pathname === '/cart/'");
+  await enter('form[action^="/cart/"][action$="/remove/"] button');
+  await until("document.querySelector('.book-list').textContent.includes('Your cart is empty.')");
+
   await navigate(searchUrl);
   assert.equal(await evaluate(`document.querySelector('${favoriteButton}').getAttribute('aria-pressed')`), 'false');
 
@@ -350,7 +366,7 @@ try {
   await until("location.pathname === '/' && !!document.querySelector('#account-panel a[href=\"/register\"]')");
   assert.deepEqual(runtimeErrors, []);
   assert.deepEqual(networkErrors, []);
-  console.log(`PASS (${mode}): themes, shell, forms/upload, book tables, favorites add/remove, messaging validation/send/reply/read, responsive content at 360/768/1280px`);
+  console.log(`PASS (${mode}): themes, shell, forms/upload, book tables, favorites and cart add/remove, messaging validation/send/reply/read, responsive content at 360/768/1280px`);
 } finally {
   await command("Browser.close").catch(() => {});
   chrome.kill();

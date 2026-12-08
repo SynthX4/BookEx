@@ -27,6 +27,7 @@ class MainMenu(models.Model):
             "about": "about",
             "search": "search_books",
             "favorites": "favorites",
+            "cart": "cart",
         }
         route = routes.get(self.link.strip("/"))
         if route:
@@ -52,6 +53,17 @@ class Favorite(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "book"], name="unique_user_book_favorite"),
+        ]
+
+
+class CartItem(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                             related_name="cart_items")
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name="cart_items")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "book"], name="unique_user_book_cart_item"),
         ]
 
 

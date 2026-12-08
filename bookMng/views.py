@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.views import redirect_to_login
+from django.db import IntegrityError
 from django.db.models import Avg, BooleanField, Count, Exists, OuterRef, Q, Value
 from django.http import HttpResponseRedirect
 from django.urls import reverse, reverse_lazy
@@ -20,7 +21,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .models import Comment, Favorite, MessageThread, PrivateMessage, Rating
+from .cart import get_cart_summary
+from .models import CartItem, Comment, Favorite, MessageThread, PrivateMessage, Rating
 
 # Create your views here.
 def index(request):
@@ -89,6 +91,48 @@ def set_favorite(request, book_id):
     ):
         destination = reverse_lazy('favorites')
     return redirect(destination)
+
+
+@login_required
+@require_GET
+def cart(request):
+    return render(request, "bookMng/cart.html", {"cart": get_cart_summary(request.user)})
+
+
+@require_POST
+def cart_add(request, book_id):
+    if not request.user.is_authenticated:
+        return redirect_to_login(reverse("book_detail", args=[book_id]))
+
+    book = Book.objects.filter(pk=book_id).first()
+    if book is None:
+        messages.warning(request, "This listing is no longer available.")
+        return redirect("cart")
+
+    try:
+        _, created = CartItem.objects.get_or_create(user=request.user, book=book)
+    except IntegrityError:
+        # The listing may have been deleted since the availability check.
+        if Book.objects.filter(pk=book_id).exists():
+            raise
+        messages.warning(request, "This listing is no longer available.")
+    else:
+        if created:
+            messages.success(request, "Book added to your cart.")
+        else:
+            messages.info(request, "This book is already in your cart.")
+    return redirect("cart")
+
+
+@require_POST
+def cart_remove(request, book_id):
+    if not request.user.is_authenticated:
+        return redirect_to_login(reverse("cart"))
+
+    deleted, _ = CartItem.objects.filter(user=request.user, book_id=book_id).delete()
+    if deleted:
+        messages.success(request, "Book removed from your cart.")
+    return redirect("cart")
 
 
 def search_books(request):
